@@ -1,0 +1,293 @@
+﻿using System;
+using System.Configuration;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Drawing.Printing;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace AutomatedPrinting
+{
+    public partial class Form1 : Form
+    {
+        private string folder;
+        private readonly string pdfLocation;
+        private static string PrinterMain;
+        private static string PrinterTray;
+        private static bool PrintBlankObj;
+        private static bool PrintTiffObj;
+        private Image printImg;
+        private int pages;
+        public Form1()
+        {
+            InitializeComponent();
+
+
+            pdfLocation = ConfigurationManager.AppSettings["pdfLocation"];
+            
+            if (!String.IsNullOrEmpty(Properties.Settings.Default.PrinterMain))
+            {
+                PrinterMain = Properties.Settings.Default.PrinterMain;
+            }
+
+            if (!String.IsNullOrEmpty(Properties.Settings.Default.PrinterTrays))
+            {
+                PrinterTray = Properties.Settings.Default.PrinterTrays;
+            }
+
+            int counterMain = 0;
+            int counterTray = 0;
+            int counter = 0;
+            foreach (var printer in PrinterSettings.InstalledPrinters)
+            {
+                if (printer.ToString() == PrinterMain)
+                    counterMain = counter;
+                if (printer.ToString() == PrinterTray)
+                    counterTray = counter;
+                cboTrays.Items.Add(printer);
+                cboMain.Items.Add(printer);
+                counter++;
+            }
+            cboTrays.SelectedIndex = counterTray;
+            cboMain.SelectedIndex = counterMain;
+        }
+        private void PrintBlank()
+        {
+            using (PrintDocument printDoc = new PrintDocument())
+            {
+                PrintBlankObj = true;
+                if (!printDoc.PrinterSettings.IsValid)
+                {
+                    MessageBox.Show(@"Printer settings are invalid");
+                    return;
+                }
+                
+                printDoc.PrinterSettings.PrinterName = PrinterTray;
+                printDoc.PrintPage += PrintPage;
+                printDoc.EndPrint += PrintFileEndded;
+                printDoc.PrintController = new StandardPrintController();
+                printDoc.Print();
+            }
+
+        }
+
+        private void PrintFileEndded(object sender, PrintEventArgs e)
+        {
+            PrintBlankObj = false;
+        }
+
+        private void PrintPage(object sender, PrintPageEventArgs e)
+        {
+            var printFont = new Font("Arial", 10);
+            e.Graphics.DrawString("ii", printFont, Brushes.Black, 0, 0);
+        }
+       
+        private void btnDir_Click(object sender, EventArgs e)
+        {
+            using (FolderBrowserDialog dialog = new FolderBrowserDialog())
+            {
+                dialog.Description = @"בחר תקייה של הקבצים להדפסה.";
+                dialog.ShowNewFolderButton = false;
+                dialog.RootFolder = Environment.SpecialFolder.MyComputer;
+                if (dialog.ShowDialog() == DialogResult.OK)
+                {
+                    folder = dialog.SelectedPath;
+                    txtDir.Text = folder;
+                }
+            }
+        }
+
+        private void bCancel_Click(object sender, EventArgs e)
+        {
+            Close();
+        }
+
+        private void bStart_Click(object sender, EventArgs e)
+        {
+            if (String.IsNullOrEmpty(folder))
+            {
+                MessageBox.Show(@"תקיית קבצים להדפסה לא נבחרה");
+                return;
+            }
+
+            txtDetails.Text = String.Empty;
+            progressBar1.Value = 0;
+
+            int counter = 0;
+            
+            string[] files = Directory.GetFiles(folder, "*.*", SearchOption.AllDirectories);
+            int filesLen = files.Length;
+
+            lblPR.Text = @"0 / " + filesLen;
+            foreach (string fileName in files)
+            {
+                txtDetails.Text += @"printing file : " + fileName + Environment.NewLine;
+                counter++;
+                progressBar1.Value = (counter/filesLen)*100;
+                lblPR.Text = counter + @" / " + filesLen;
+                txtDetails.SelectionStart = txtDetails.Text.Length;
+                txtDetails.ScrollToCaret();
+                Application.DoEvents();
+
+                if (fileName.ToLower().Contains(".pdf"))
+                {
+                    PrintPdf(fileName);
+                    Thread.Sleep(1000);
+                    PrintBlank();
+                    while (PrintBlankObj)
+                    {
+                        Thread.Sleep(500);
+                    }
+                    Thread.Sleep(1000);
+                }
+                else if (fileName.ToLower().Contains(".tif"))
+                {
+                    PrintTiff(fileName);
+                    while (PrintTiffObj)
+                    {
+                        Thread.Sleep(500);
+                    }
+                    Thread.Sleep(1000);
+                    PrintBlank();
+                    while (PrintBlankObj)
+                    {
+                        Thread.Sleep(500);
+                    }
+                    Thread.Sleep(1000);
+                }
+                else
+                {
+                    PrintFile(fileName);
+                    Thread.Sleep(1000);
+                    PrintBlank();
+                    while (PrintBlankObj)
+                    {
+                        Thread.Sleep(500);
+                    }
+                    Thread.Sleep(1000);
+                }
+            }
+        }
+
+        private void PrintFile(string fileName)
+        {
+            using (Process shellProcess = new Process())
+            {
+                shellProcess.StartInfo.FileName = fileName;
+                shellProcess.StartInfo.CreateNoWindow = true;
+                shellProcess.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+                shellProcess.StartInfo.Verb = "print";
+                shellProcess.Start();
+                if (shellProcess.HasExited == false)
+                {
+                    shellProcess.WaitForExit(10000);
+                }
+
+                shellProcess.EnableRaisingEvents = true;
+
+                shellProcess.Close();
+            }
+        }
+
+        private void PrintTiff(string fileName)
+        {
+            printImg = Image.FromFile(fileName);
+            pages = 0;
+            using (PrintDocument printDoc = new PrintDocument())
+            {
+                PrintTiffObj = true;
+                if (!printDoc.PrinterSettings.IsValid)
+                {
+                    MessageBox.Show(@"Printer settings are invalid");
+                    return;
+                }
+                printDoc.PrinterSettings.PrinterName = PrinterMain;
+                printDoc.PrintPage += TiffPrintPage;
+                printDoc.EndPrint += PrintTiffFileEndded;
+                printDoc.PrintController = new StandardPrintController();
+                printDoc.Print();
+            }
+        }
+
+        private void PrintTiffFileEndded(object sender, PrintEventArgs e)
+        {
+            PrintTiffObj = false;
+        }
+
+        private void TiffPrintPage(object sender, PrintPageEventArgs e)
+        {
+            printImg.SelectActiveFrame(FrameDimension.Page, pages);
+            pages++;
+            e.Graphics.DrawImage(printImg, 0, 0);
+            if (pages < printImg.GetFrameCount(FrameDimension.Page))
+            {
+                e.HasMorePages = true;
+            }
+        }
+
+        private void PrintPdf(string fileName)
+        {
+            try
+            {
+                using (Process proc = new Process())
+                {
+                    proc.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+                    proc.StartInfo.Verb = "print";
+
+                    //Define location of adobe reader/command line
+                    //switches to launch adobe in "print" mode
+                    proc.StartInfo.FileName = pdfLocation;
+                    //proc.StartInfo.Arguments = String.Format(@"/p /h {0}", fileName);
+                    proc.StartInfo.Arguments = String.Format(@" /h /t ""{0}""  ""{1}""", fileName, PrinterMain);
+                    proc.StartInfo.UseShellExecute = false;
+                    proc.StartInfo.CreateNoWindow = true;
+
+                    proc.Start();
+                    proc.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+                    if (proc.HasExited == false)
+                    {
+                        proc.WaitForExit(10000);
+                    }
+
+                    proc.EnableRaisingEvents = true;
+
+                    proc.Close();
+                }
+                KillAdobe("AcroRd32");
+            }
+            catch(Exception ex)
+            {
+                txtDetails.Text = @"Error : " + ex.Message;
+            }
+        }
+        //For whatever reason, sometimes adobe likes to be a stage 5 clinger.
+        //So here we kill it with fire.
+        private static void KillAdobe(string name)
+        {
+            foreach (Process clsProcess in Process.GetProcesses().Where(
+                         clsProcess => clsProcess.ProcessName.StartsWith(name)))
+            {
+                clsProcess.Kill();
+                return;
+            }
+        }
+
+        private void cboMain_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            PrinterMain = cboMain.SelectedItem.ToString();
+            Properties.Settings.Default.PrinterMain = PrinterMain;
+            Properties.Settings.Default.Save();
+        }
+
+        private void cboTrays_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            PrinterTray = cboTrays.SelectedItem.ToString();
+            Properties.Settings.Default.PrinterTrays = PrinterTray;
+            Properties.Settings.Default.Save();
+        }
+
+    }
+}
