@@ -14,6 +14,7 @@ namespace AutomatedPrinting
     public partial class Form1 : Form
     {
         private string folder;
+        private string currentFileName;
         private readonly string pdfLocation;
         private static string PrinterMain;
         private static string PrinterTray;
@@ -38,6 +39,20 @@ namespace AutomatedPrinting
                 PrinterTray = Properties.Settings.Default.PrinterTrays;
             }
 
+            if (!String.IsNullOrEmpty ( Properties.Settings.Default.Folder )) {
+                txtDir.Text = Properties.Settings.Default.Folder;
+            }
+
+            chkSub.Checked = Properties.Settings.Default.SubDir;
+            cboPrintName.SelectedIndex = Properties.Settings.Default.PrintName ? 0 : 1;
+
+            //chkSub.CheckedChanged += (o, args) =>
+            //{
+            //    Properties.Settings.Default.SubDir = chkSub.Checked;
+            //    Properties.Settings.Default.Save ();
+            //};
+            //cbo
+
             int counterMain = 0;
             int counterTray = 0;
             int counter = 0;
@@ -54,10 +69,14 @@ namespace AutomatedPrinting
             cboTrays.SelectedIndex = counterTray;
             cboMain.SelectedIndex = counterMain;
         }
-        private void PrintBlank()
+
+        
+
+        private void PrintBlank(string fileName)
         {
             using (PrintDocument printDoc = new PrintDocument())
             {
+                currentFileName = fileName;
                 PrintBlankObj = true;
                 if (!printDoc.PrinterSettings.IsValid)
                 {
@@ -81,8 +100,8 @@ namespace AutomatedPrinting
 
         private void PrintPage(object sender, PrintPageEventArgs e)
         {
-            var printFont = new Font("Arial", 10);
-            e.Graphics.DrawString("ii", printFont, Brushes.Black, 0, 0);
+            var printFont = new Font("Arial", 20);
+            e.Graphics.DrawString( currentFileName, printFont, Brushes.Black, 0, 0);
         }
        
         private void btnDir_Click(object sender, EventArgs e)
@@ -96,6 +115,8 @@ namespace AutomatedPrinting
                 {
                     folder = dialog.SelectedPath;
                     txtDir.Text = folder;
+                    Properties.Settings.Default.Folder = folder;
+                    Properties.Settings.Default.Save ();
                 }
             }
         }
@@ -117,8 +138,8 @@ namespace AutomatedPrinting
             progressBar1.Value = 0;
 
             int counter = 0;
-            
-            string[] files = Directory.GetFiles(folder, "*.*", SearchOption.AllDirectories);
+            var search = chkSub.Checked ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+            string [] files = Directory.GetFiles(folder, "*.*", search );
             int filesLen = files.Length;
 
             lblPR.Text = @"0 / " + filesLen;
@@ -136,7 +157,7 @@ namespace AutomatedPrinting
                 {
                     PrintPdf(fileName);
                     Thread.Sleep(1000);
-                    PrintBlank();
+                    PrintBlank( fileName );
                     while (PrintBlankObj)
                     {
                         Thread.Sleep(500);
@@ -151,7 +172,7 @@ namespace AutomatedPrinting
                         Thread.Sleep(500);
                     }
                     Thread.Sleep(1000);
-                    PrintBlank();
+                    PrintBlank( fileName );
                     while (PrintBlankObj)
                     {
                         Thread.Sleep(500);
@@ -162,7 +183,7 @@ namespace AutomatedPrinting
                 {
                     PrintFile(fileName);
                     Thread.Sleep(1000);
-                    PrintBlank();
+                    PrintBlank( fileName );
                     while (PrintBlankObj)
                     {
                         Thread.Sleep(500);
@@ -249,7 +270,7 @@ namespace AutomatedPrinting
                     proc.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
                     if (proc.HasExited == false)
                     {
-                        proc.WaitForExit(10000);
+                        proc.WaitForExit();
                     }
 
                     proc.EnableRaisingEvents = true;
@@ -289,5 +310,16 @@ namespace AutomatedPrinting
             Properties.Settings.Default.Save();
         }
 
+        private void chkSub_CheckedChanged ( object sender, EventArgs e )
+        {
+            Properties.Settings.Default.SubDir = chkSub.Checked;
+            Properties.Settings.Default.Save ();
+        }
+
+        private void cboPrintName_SelectedIndexChanged ( object sender, EventArgs e )
+        {
+            Properties.Settings.Default.PrintName = cboPrintName.SelectedIndex == 0;
+            Properties.Settings.Default.Save ();
+        }
     }
 }

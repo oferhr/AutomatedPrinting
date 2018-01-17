@@ -40,15 +40,18 @@
             this.progressBar1 = new System.Windows.Forms.ProgressBar();
             this.lblPR = new System.Windows.Forms.Label();
             this.cboMain = new System.Windows.Forms.ComboBox();
+            this.chkSub = new System.Windows.Forms.CheckBox();
+            this.label4 = new System.Windows.Forms.Label();
+            this.cboPrintName = new System.Windows.Forms.ComboBox();
             this.SuspendLayout();
             // 
             // label1
             // 
             this.label1.AutoSize = true;
-            this.label1.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
+            this.label1.Font = new System.Drawing.Font("Arial", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
             this.label1.Location = new System.Drawing.Point(714, 58);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(95, 20);
+            this.label1.Size = new System.Drawing.Size(100, 22);
             this.label1.TabIndex = 0;
             this.label1.Text = "תקיית מקור";
             // 
@@ -75,10 +78,10 @@
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
-            this.label2.Location = new System.Drawing.Point(686, 149);
+            this.label2.Font = new System.Drawing.Font("Arial", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
+            this.label2.Location = new System.Drawing.Point(678, 148);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(128, 20);
+            this.label2.Size = new System.Drawing.Size(136, 22);
             this.label2.TabIndex = 3;
             this.label2.Text = "מדפסת לחוצצים";
             // 
@@ -94,10 +97,10 @@
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
+            this.label3.Font = new System.Drawing.Font("Arial", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
             this.label3.Location = new System.Drawing.Point(686, 104);
             this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(121, 20);
+            this.label3.Size = new System.Drawing.Size(131, 22);
             this.label3.TabIndex = 5;
             this.label3.Text = "מדפסת לקבצים";
             // 
@@ -159,11 +162,48 @@
             this.cboMain.TabIndex = 12;
             this.cboMain.SelectedIndexChanged += new System.EventHandler(this.cboMain_SelectedIndexChanged);
             // 
+            // chkSub
+            // 
+            this.chkSub.AutoSize = true;
+            this.chkSub.Font = new System.Drawing.Font("Arial", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
+            this.chkSub.Location = new System.Drawing.Point(66, 103);
+            this.chkSub.Name = "chkSub";
+            this.chkSub.Size = new System.Drawing.Size(171, 26);
+            this.chkSub.TabIndex = 13;
+            this.chkSub.Text = "חפש בתתי תיקיות";
+            this.chkSub.UseVisualStyleBackColor = true;
+            this.chkSub.CheckedChanged += new System.EventHandler(this.chkSub_CheckedChanged);
+            // 
+            // label4
+            // 
+            this.label4.AutoSize = true;
+            this.label4.Font = new System.Drawing.Font("Arial", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
+            this.label4.Location = new System.Drawing.Point(117, 148);
+            this.label4.Name = "label4";
+            this.label4.Size = new System.Drawing.Size(214, 22);
+            this.label4.TabIndex = 14;
+            this.label4.Text = "הדפסת שם קובץ בדף ירוק";
+            // 
+            // cboPrintName
+            // 
+            this.cboPrintName.FormattingEnabled = true;
+            this.cboPrintName.Items.AddRange(new object[] {
+            "כן",
+            "לא"});
+            this.cboPrintName.Location = new System.Drawing.Point(66, 148);
+            this.cboPrintName.Name = "cboPrintName";
+            this.cboPrintName.Size = new System.Drawing.Size(45, 21);
+            this.cboPrintName.TabIndex = 15;
+            this.cboPrintName.SelectedIndexChanged += new System.EventHandler(this.cboPrintName_SelectedIndexChanged);
+            // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(817, 404);
+            this.Controls.Add(this.cboPrintName);
+            this.Controls.Add(this.label4);
+            this.Controls.Add(this.chkSub);
             this.Controls.Add(this.cboMain);
             this.Controls.Add(this.lblPR);
             this.Controls.Add(this.progressBar1);
@@ -197,6 +237,9 @@
         private System.Windows.Forms.ProgressBar progressBar1;
         private System.Windows.Forms.Label lblPR;
         private System.Windows.Forms.ComboBox cboMain;
+        private System.Windows.Forms.CheckBox chkSub;
+        private System.Windows.Forms.Label label4;
+        private System.Windows.Forms.ComboBox cboPrintName;
     }
 }
 
