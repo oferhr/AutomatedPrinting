@@ -82,5 +82,17 @@ namespace AutomatedPrinting.Properties {
                 this["PrintName"] = value;
             }
         }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool CreateArchive {
+            get {
+                return ((bool)(this["CreateArchive"]));
+            }
+            set {
+                this["CreateArchive"] = value;
+            }
+        }
     }
 }

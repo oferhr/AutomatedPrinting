@@ -41,9 +41,11 @@ namespace AutomatedPrinting
 
             if (!String.IsNullOrEmpty ( Properties.Settings.Default.Folder )) {
                 txtDir.Text = Properties.Settings.Default.Folder;
+                folder = Properties.Settings.Default.Folder;
             }
 
             chkSub.Checked = Properties.Settings.Default.SubDir;
+            chkArchive.Checked = Properties.Settings.Default.CreateArchive;
             cboPrintName.SelectedIndex = Properties.Settings.Default.PrintName ? 0 : 1;
 
             //chkSub.CheckedChanged += (o, args) =>
@@ -157,45 +159,74 @@ namespace AutomatedPrinting
                 txtDetails.ScrollToCaret();
                 Application.DoEvents();
 
-                if (fileName.ToLower().Contains(".pdf"))
-                {
-                    PrintPdf(fileName);
-                    Thread.Sleep(1000);
-                    PrintBlank( fileName );
-                    while (PrintBlankObj)
-                    {
-                        Thread.Sleep(500);
+                if (fileName.ToLower ().Contains ( ".pdf" )) {
+                    PrintPdf ( fileName );
+                    Thread.Sleep ( 1000 );
+                    PrintBlank ( fileName );
+                    while (PrintBlankObj) {
+                        Thread.Sleep ( 500 );
                     }
-                    Thread.Sleep(1000);
+                    Thread.Sleep ( 1000 );
                 }
-                else if (fileName.ToLower().Contains(".tif"))
-                {
-                    PrintTiff(fileName);
-                    while (PrintTiffObj)
-                    {
-                        Thread.Sleep(500);
+                else if (fileName.ToLower ().Contains ( ".tif" )) {
+                    PrintTiff ( fileName );
+                    while (PrintTiffObj) {
+                        Thread.Sleep ( 500 );
                     }
-                    Thread.Sleep(1000);
-                    PrintBlank( fileName );
-                    while (PrintBlankObj)
-                    {
-                        Thread.Sleep(500);
+                    Thread.Sleep ( 1000 );
+                    PrintBlank ( fileName );
+                    while (PrintBlankObj) {
+                        Thread.Sleep ( 500 );
                     }
-                    Thread.Sleep(1000);
+                    Thread.Sleep ( 1000 );
                 }
-                else
-                {
-                    PrintFile(fileName);
-                    Thread.Sleep(1000);
-                    PrintBlank( fileName );
-                    while (PrintBlankObj)
-                    {
-                        Thread.Sleep(500);
+                else {
+                    PrintFile ( fileName );
+                    Thread.Sleep ( 1000 );
+                    PrintBlank ( fileName );
+                    while (PrintBlankObj) {
+                        Thread.Sleep ( 500 );
                     }
-                    Thread.Sleep(1000);
+                    Thread.Sleep ( 1000 );
+                }
+            }
+            if (chkArchive.Checked)
+            {
+                
+                var dt = DateTime.Now.ToString ( "dd.MM.yy" );
+                txtDetails.Text += @"Moving all file into archive folder - " + dt + Environment.NewLine;
+                Application.DoEvents ();
+                var path = Path.Combine(folder, dt);
+                if (!Directory.Exists(path))
+                {
+                    Directory.CreateDirectory ( path );
+                }
+
+                foreach (string fileName in files)
+                {
+                    var newPath = Path.GetFileName(fileName);
+                    if (!string.IsNullOrEmpty(newPath))
+                    {
+                        txtDetails.Text += @"Moving file - " + fileName + Environment.NewLine;
+                        Application.DoEvents ();
+                        try
+                        {
+                            File.Move ( fileName, Path.Combine ( path, newPath ) );
+                        }
+                        catch (Exception exception)
+                        {
+                            txtDetails.Text += Environment.NewLine;
+                            txtDetails.Text += @"ERROR Moving file - " + fileName + "----" + exception.Message + Environment.NewLine;
+                            txtDetails.Text += Environment.NewLine;
+                        }
+                        
+                    }
+                    
                 }
             }
         }
+
+        
 
         private void PrintFile(string fileName)
         {
@@ -323,6 +354,12 @@ namespace AutomatedPrinting
         private void cboPrintName_SelectedIndexChanged ( object sender, EventArgs e )
         {
             Properties.Settings.Default.PrintName = cboPrintName.SelectedIndex == 0;
+            Properties.Settings.Default.Save ();
+        }
+
+        private void chkArchive_CheckedChanged ( object sender, EventArgs e )
+        {
+            Properties.Settings.Default.CreateArchive = chkArchive.Checked;
             Properties.Settings.Default.Save ();
         }
     }
