@@ -100,8 +100,12 @@ namespace AutomatedPrinting
 
         private void PrintPage(object sender, PrintPageEventArgs e)
         {
-            var printFont = new Font("Arial", 20);
-            e.Graphics.DrawString( currentFileName, printFont, Brushes.Black, 0, 0);
+            if (cboPrintName.SelectedIndex == 0)
+            {
+                var printFont = new Font ( "Arial", 20 );
+                e.Graphics.DrawString ( currentFileName, printFont, Brushes.Black, 0, 0 );
+            }
+           
         }
        
         private void btnDir_Click(object sender, EventArgs e)
