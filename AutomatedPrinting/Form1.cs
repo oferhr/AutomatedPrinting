@@ -104,8 +104,13 @@ namespace AutomatedPrinting
         {
             if (cboPrintName.SelectedIndex == 0)
             {
-                var printFont = new Font ( "Arial", 20 );
-                e.Graphics.DrawString ( currentFileName, printFont, Brushes.Black, 0, 0 );
+                var printFont = new Font ( "Arial", 40 );
+                var sf = new StringFormat
+                {
+                    Alignment = StringAlignment.Center,
+                    LineAlignment = StringAlignment.Center
+                };
+                e.Graphics.DrawString ( currentFileName, printFont,  Brushes.Black, e.PageBounds, sf);
             }
            
         }
@@ -160,30 +165,37 @@ namespace AutomatedPrinting
                 Application.DoEvents();
 
                 if (fileName.ToLower ().Contains ( ".pdf" )) {
+                    PrintBlank ( Path.GetFileName ( fileName ) );
+                    Thread.Sleep ( 1000 );
                     PrintPdf ( fileName );
                     Thread.Sleep ( 1000 );
-                    PrintBlank ( fileName );
+
                     while (PrintBlankObj) {
                         Thread.Sleep ( 500 );
                     }
                     Thread.Sleep ( 1000 );
                 }
                 else if (fileName.ToLower ().Contains ( ".tif" )) {
-                    PrintTiff ( fileName );
-                    while (PrintTiffObj) {
-                        Thread.Sleep ( 500 );
-                    }
-                    Thread.Sleep ( 1000 );
-                    PrintBlank ( fileName );
+                    PrintBlank ( Path.GetFileName ( fileName ) );
                     while (PrintBlankObj) {
                         Thread.Sleep ( 500 );
                     }
                     Thread.Sleep ( 1000 );
+                    PrintTiff ( fileName );
+                    while (PrintTiffObj) {
+                        Thread.Sleep ( 500 );
+                    }
+                    
+                    
+                   
+                    Thread.Sleep ( 1000 );
                 }
                 else {
+                    PrintBlank ( Path.GetFileName ( fileName ) );
+                    Thread.Sleep ( 1000 );
                     PrintFile ( fileName );
                     Thread.Sleep ( 1000 );
-                    PrintBlank ( fileName );
+                    
                     while (PrintBlankObj) {
                         Thread.Sleep ( 500 );
                     }
@@ -297,7 +309,7 @@ namespace AutomatedPrinting
                     //switches to launch adobe in "print" mode
                     proc.StartInfo.FileName = pdfLocation;
                     //proc.StartInfo.Arguments = String.Format(@"/p /h {0}", fileName);
-                    proc.StartInfo.Arguments = String.Format(@" /h /t ""{0}""  ""{1}""", fileName, PrinterMain);
+                    proc.StartInfo.Arguments = $@" /h /t ""{fileName}""  ""{PrinterMain}""";
                     proc.StartInfo.UseShellExecute = false;
                     proc.StartInfo.CreateNoWindow = true;
 
@@ -305,7 +317,7 @@ namespace AutomatedPrinting
                     proc.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
                     if (proc.HasExited == false)
                     {
-                        proc.WaitForExit();
+                        proc.WaitForExit(60000);
                     }
 
                     proc.EnableRaisingEvents = true;
