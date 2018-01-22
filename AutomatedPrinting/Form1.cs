@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
+using PdfiumViewer;
 
 namespace AutomatedPrinting
 {
@@ -19,6 +20,7 @@ namespace AutomatedPrinting
         private static string PrinterMain;
         private static string PrinterTray;
         private static bool PrintBlankObj;
+        private static bool PrintPdfObj;
         private static bool PrintTiffObj;
         private Image printImg;
         private int pages;
@@ -104,7 +106,7 @@ namespace AutomatedPrinting
         {
             if (cboPrintName.SelectedIndex == 0)
             {
-                var printFont = new Font ( "Arial", 40 );
+                var printFont = new Font ( "Arial", 30 );
                 var sf = new StringFormat
                 {
                     Alignment = StringAlignment.Center,
@@ -166,11 +168,13 @@ namespace AutomatedPrinting
 
                 if (fileName.ToLower ().Contains ( ".pdf" )) {
                     PrintBlank ( Path.GetFileName ( fileName ) );
-                    Thread.Sleep ( 1000 );
+                    while (PrintBlankObj) {
+                        Thread.Sleep ( 500 );
+                    }
                     PrintPdf ( fileName );
                     Thread.Sleep ( 1000 );
 
-                    while (PrintBlankObj) {
+                    while (PrintPdfObj) {
                         Thread.Sleep ( 500 );
                     }
                     Thread.Sleep ( 1000 );
@@ -296,7 +300,7 @@ namespace AutomatedPrinting
             }
         }
 
-        private void PrintPdf(string fileName)
+        private void PrintPdf1(string fileName)
         {
             try
             {
@@ -312,15 +316,17 @@ namespace AutomatedPrinting
                     proc.StartInfo.Arguments = $@" /h /t ""{fileName}""  ""{PrinterMain}""";
                     proc.StartInfo.UseShellExecute = false;
                     proc.StartInfo.CreateNoWindow = true;
-
-                    proc.Start();
+                    proc.EnableRaisingEvents = true;
                     proc.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+                    proc.Start();
+                    
+                   
                     if (proc.HasExited == false)
                     {
                         proc.WaitForExit(60000);
                     }
 
-                    proc.EnableRaisingEvents = true;
+                    
 
                     proc.Close();
                 }
@@ -329,6 +335,51 @@ namespace AutomatedPrinting
             catch(Exception ex)
             {
                 txtDetails.Text = @"Error : " + ex.Message;
+            }
+        }
+        public bool PrintPdf (string filename)
+        {
+            try
+            {
+                PrintPdfObj = true;
+                // Create the printer settings for our printer
+                var printerSettings = new PrinterSettings
+                {
+                    PrinterName = PrinterMain,
+                    Copies = 1
+                };
+
+                // Create our page settings for the paper size selected
+                var pageSettings = new PageSettings ( printerSettings )
+                {
+                    Margins = new Margins ( 0, 0, 0, 0 ),
+                };
+                foreach (PaperSize paperSize in printerSettings.PaperSizes) {
+                    if (paperSize.PaperName == "A4") {
+                        pageSettings.PaperSize = paperSize;
+                        break;
+                    }
+                }
+
+                // Now print the PDF document
+                using (var document = PdfDocument.Load ( filename )) {
+                    using (var printDocument = document.CreatePrintDocument ()) {
+                        printDocument.PrinterSettings = printerSettings;
+                        printDocument.DefaultPageSettings = pageSettings;
+                        printDocument.PrintController = new StandardPrintController ();
+                        printDocument.EndPrint += (sender, args) =>
+                        {
+                            PrintPdfObj = false;
+                        };
+                        printDocument.Print ();
+                    }
+                }
+                return true;
+            }
+            catch(Exception ex)
+            {
+                txtDetails.Text = @"Error : " + ex.Message;
+                return false;
             }
         }
         //For whatever reason, sometimes adobe likes to be a stage 5 clinger.
