@@ -352,14 +352,14 @@ namespace AutomatedPrinting
                 // Create our page settings for the paper size selected
                 var pageSettings = new PageSettings ( printerSettings )
                 {
-                    Margins = new Margins ( 0, 0, 0, 0 ),
+                    Margins = new Margins ( 0, 0, 0, 0 )
                 };
-                foreach (PaperSize paperSize in printerSettings.PaperSizes) {
-                    if (paperSize.PaperName == "A4") {
-                        pageSettings.PaperSize = paperSize;
-                        break;
-                    }
-                }
+                //foreach (PaperSize paperSize in printerSettings.PaperSizes) {
+                //    if (paperSize.PaperName == "A4") {
+                //        pageSettings.PaperSize = paperSize;
+                //        break;
+                //    }
+                //}
 
                 // Now print the PDF document
                 using (var document = PdfDocument.Load ( filename )) {
