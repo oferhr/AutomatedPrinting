@@ -350,7 +350,7 @@ namespace AutomatedPrinting
                 };
 
                 // Create our page settings for the paper size selected
-                //var pageSettings = new PageSettings ( printerSettings )
+                var pageSettings = new PageSettings(printerSettings);
                 //{
                 //    Margins = new Margins ( 0, 0, 0, 0 )
                 //};
@@ -365,7 +365,7 @@ namespace AutomatedPrinting
                 using (var document = PdfDocument.Load ( filename )) {
                     using (var printDocument = document.CreatePrintDocument ()) {
                         printDocument.PrinterSettings = printerSettings;
-                        //printDocument.DefaultPageSettings = pageSettings;
+                        printDocument.DefaultPageSettings = pageSettings;
                         printDocument.PrintController = new StandardPrintController ();
                         printDocument.EndPrint += (sender, args) =>
                         {
