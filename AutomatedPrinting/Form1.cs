@@ -209,7 +209,7 @@ namespace AutomatedPrinting
             if (chkArchive.Checked)
             {
                 
-                var dt = DateTime.Now.ToString ( "dd.MM.yy" );
+                var dt = DateTime.Now.ToString ( "dd.MM.yy.HH.mm" );
                 txtDetails.Text += @"Moving all file into archive folder - " + dt + Environment.NewLine;
                 Application.DoEvents ();
                 var path = Path.Combine(folder, dt);
