@@ -300,43 +300,43 @@ namespace AutomatedPrinting
             }
         }
 
-        private void PrintPdf1(string fileName)
-        {
-            try
-            {
-                using (Process proc = new Process())
-                {
-                    proc.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-                    proc.StartInfo.Verb = "print";
+        //private void PrintPdf1(string fileName)
+        //{
+        //    try
+        //    {
+        //        using (Process proc = new Process())
+        //        {
+        //            proc.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+        //            proc.StartInfo.Verb = "print";
 
-                    //Define location of adobe reader/command line
-                    //switches to launch adobe in "print" mode
-                    proc.StartInfo.FileName = pdfLocation;
-                    //proc.StartInfo.Arguments = String.Format(@"/p /h {0}", fileName);
-                    proc.StartInfo.Arguments = $@" /h /t ""{fileName}""  ""{PrinterMain}""";
-                    proc.StartInfo.UseShellExecute = false;
-                    proc.StartInfo.CreateNoWindow = true;
-                    proc.EnableRaisingEvents = true;
-                    proc.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
-                    proc.Start();
+        //            //Define location of adobe reader/command line
+        //            //switches to launch adobe in "print" mode
+        //            proc.StartInfo.FileName = pdfLocation;
+        //            //proc.StartInfo.Arguments = String.Format(@"/p /h {0}", fileName);
+        //            proc.StartInfo.Arguments = $@" /h /t ""{fileName}""  ""{PrinterMain}""";
+        //            proc.StartInfo.UseShellExecute = false;
+        //            proc.StartInfo.CreateNoWindow = true;
+        //            proc.EnableRaisingEvents = true;
+        //            proc.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+        //            proc.Start();
                     
                    
-                    if (proc.HasExited == false)
-                    {
-                        proc.WaitForExit(60000);
-                    }
+        //            if (proc.HasExited == false)
+        //            {
+        //                proc.WaitForExit(60000);
+        //            }
 
                     
 
-                    proc.Close();
-                }
-                KillAdobe("AcroRd32");
-            }
-            catch(Exception ex)
-            {
-                txtDetails.Text = @"Error : " + ex.Message;
-            }
-        }
+        //            proc.Close();
+        //        }
+        //        KillAdobe("AcroRd32");
+        //    }
+        //    catch(Exception ex)
+        //    {
+        //        txtDetails.Text = @"Error : " + ex.Message;
+        //    }
+        //}
         public bool PrintPdf (string filename)
         {
             try
@@ -350,10 +350,10 @@ namespace AutomatedPrinting
                 };
 
                 // Create our page settings for the paper size selected
-                var pageSettings = new PageSettings(printerSettings);
-                //{
-                //    Margins = new Margins ( 0, 0, 0, 0 )
-                //};
+                var pageSettings = new PageSettings(printerSettings)
+                {
+                    Margins = new Margins ( 0, 0, 0, 0 )
+                };
                 foreach (PaperSize paperSize in printerSettings.PaperSizes) {
                     if (paperSize.PaperName == "A4") {
                         pageSettings.PaperSize = paperSize;
@@ -363,7 +363,7 @@ namespace AutomatedPrinting
 
                 // Now print the PDF document
                 using (var document = PdfDocument.Load ( filename )) {
-                    using (var printDocument = document.CreatePrintDocument ()) {
+                    using (var printDocument = document.CreatePrintDocument (PdfPrintMode.ShrinkToMargin)) {
                         printDocument.PrinterSettings = printerSettings;
                         printDocument.DefaultPageSettings = pageSettings;
                         printDocument.PrintController = new StandardPrintController ();
@@ -384,15 +384,15 @@ namespace AutomatedPrinting
         }
         //For whatever reason, sometimes adobe likes to be a stage 5 clinger.
         //So here we kill it with fire.
-        private static void KillAdobe(string name)
-        {
-            foreach (Process clsProcess in Process.GetProcesses().Where(
-                         clsProcess => clsProcess.ProcessName.StartsWith(name)))
-            {
-                clsProcess.Kill();
-                return;
-            }
-        }
+        //private static void KillAdobe(string name)
+        //{
+        //    foreach (Process clsProcess in Process.GetProcesses().Where(
+        //                 clsProcess => clsProcess.ProcessName.StartsWith(name)))
+        //    {
+        //        clsProcess.Kill();
+        //        return;
+        //    }
+        //}
 
         private void cboMain_SelectedIndexChanged(object sender, EventArgs e)
         {
