@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 using PdfiumViewer;
+using SimpleLogger;
 
 namespace AutomatedPrinting
 {
@@ -147,6 +148,9 @@ namespace AutomatedPrinting
                 return;
             }
 
+            SimpleLog.SetLogFile ( ".\\Log", "Log_" );
+
+
             txtDetails.Text = String.Empty;
             progressBar1.Value = 0;
 
@@ -167,17 +171,31 @@ namespace AutomatedPrinting
                 Application.DoEvents();
 
                 if (fileName.ToLower ().Contains ( ".pdf" )) {
-                    PrintBlank ( Path.GetFileName ( fileName ) );
-                    while (PrintBlankObj) {
-                        Thread.Sleep ( 500 );
-                    }
-                    PrintPdf ( fileName );
-                    Thread.Sleep ( 1000 );
 
-                    while (PrintPdfObj) {
-                        Thread.Sleep ( 500 );
+                    try
+                    {
+                        SimpleLog.Info("Starting process..");
+                        SimpleLog.Info ( "Print Blank.." );
+                        PrintBlank ( Path.GetFileName ( fileName ) );
+                        SimpleLog.Info ( "After PrintBlank.." );
+                        while (PrintBlankObj) {
+                            Thread.Sleep ( 500 );
+                        }
+                        SimpleLog.Info ( "Print PDF.." );
+                        PrintPdf ( fileName );
+                        Thread.Sleep ( 1000 );
+                        SimpleLog.Info ( "After PrintPdf.." );
+                        while (PrintPdfObj) {
+                            Thread.Sleep ( 500 );
+                        }
+                        SimpleLog.Info ( "Ending process.." );
+                        Thread.Sleep ( 1000 );
                     }
-                    Thread.Sleep ( 1000 );
+                    catch (Exception ex)
+                    {
+                        SimpleLog.Log(ex);
+                    }
+                    
                 }
                 else if (fileName.ToLower ().Contains ( ".tif" )) {
                     PrintBlank ( Path.GetFileName ( fileName ) );
@@ -341,6 +359,7 @@ namespace AutomatedPrinting
         {
             try
             {
+                SimpleLog.Info ( "Enter PrintPdf.." );
                 PrintPdfObj = true;
                 // Create the printer settings for our printer
                 var printerSettings = new PrinterSettings
@@ -348,36 +367,42 @@ namespace AutomatedPrinting
                     PrinterName = PrinterMain,
                     Copies = 1
                 };
-
+                SimpleLog.Info ( "After Set Settings.." );
                 // Create our page settings for the paper size selected
                 var pageSettings = new PageSettings(printerSettings)
                 {
                     Margins = new Margins ( 0, 0, 0, 0 )
                 };
+                SimpleLog.Info ( "After Set Margins.." );
                 foreach (PaperSize paperSize in printerSettings.PaperSizes) {
                     if (paperSize.PaperName == "A4") {
                         pageSettings.PaperSize = paperSize;
                         break;
                     }
+                    SimpleLog.Info ( "After Set PaperSize.." );
                 }
 
                 // Now print the PDF document
                 using (var document = PdfDocument.Load ( filename )) {
                     using (var printDocument = document.CreatePrintDocument (PdfPrintMode.ShrinkToMargin)) {
+                        SimpleLog.Info ( "Set Print Object.." );
                         printDocument.PrinterSettings = printerSettings;
                         printDocument.DefaultPageSettings = pageSettings;
                         printDocument.PrintController = new StandardPrintController ();
                         printDocument.EndPrint += (sender, args) =>
                         {
+                            SimpleLog.Info ( "Print Ended.." );
                             PrintPdfObj = false;
                         };
                         printDocument.Print ();
+                        SimpleLog.Info ( "After Print Method.." );
                     }
                 }
                 return true;
             }
             catch(Exception ex)
             {
+                SimpleLog.Log(ex);
                 txtDetails.Text = @"Error : " + ex.Message;
                 return false;
             }
