@@ -24,6 +24,7 @@ namespace AutomatedPrinting
         private static bool PrintPdfObj;
         private static bool PrintTiffObj;
         private Image printImg;
+        private static string OpenFolder;
         private int pages;
         public Form1()
         {
@@ -31,7 +32,7 @@ namespace AutomatedPrinting
 
 
             pdfLocation = ConfigurationManager.AppSettings["pdfLocation"];
-            
+            OpenFolder = ConfigurationManager.AppSettings ["OpenFolder"];
             if (!String.IsNullOrEmpty(Properties.Settings.Default.PrinterMain))
             {
                 PrinterMain = Properties.Settings.Default.PrinterMain;
@@ -125,6 +126,7 @@ namespace AutomatedPrinting
                 dialog.Description = @"בחר תקייה של הקבצים להדפסה.";
                 dialog.ShowNewFolderButton = false;
                 dialog.RootFolder = Environment.SpecialFolder.MyComputer;
+                dialog.SelectedPath = string.IsNullOrEmpty(OpenFolder) ? folder : OpenFolder;
                 if (dialog.ShowDialog() == DialogResult.OK)
                 {
                     folder = dialog.SelectedPath;
