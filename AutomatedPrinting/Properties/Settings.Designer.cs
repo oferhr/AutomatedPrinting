@@ -94,5 +94,17 @@ namespace AutomatedPrinting.Properties {
                 this["CreateArchive"] = value;
             }
         }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool PrintBlank {
+            get {
+                return ((bool)(this["PrintBlank"]));
+            }
+            set {
+                this["PrintBlank"] = value;
+            }
+        }
     }
 }

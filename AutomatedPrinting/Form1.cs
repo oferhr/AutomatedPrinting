@@ -5,7 +5,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Drawing.Printing;
 using System.IO;
-using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 using PdfiumViewer;
@@ -17,33 +17,32 @@ namespace AutomatedPrinting
     {
         private string folder;
         private string currentFileName;
-        private readonly string pdfLocation;
         private static string PrinterMain;
         private static string PrinterTray;
         private static bool PrintBlankObj;
         private static bool PrintPdfObj;
-        private static bool PrintTiffObj;
+        private static bool PrintImageObj;
         private Image printImg;
         private static string OpenFolder;
         private int pages;
+        private static bool fPrintBlank = true;
         public Form1()
         {
             InitializeComponent();
 
 
-            pdfLocation = ConfigurationManager.AppSettings["pdfLocation"];
             OpenFolder = ConfigurationManager.AppSettings ["OpenFolder"];
-            if (!String.IsNullOrEmpty(Properties.Settings.Default.PrinterMain))
+            if (!string.IsNullOrEmpty(Properties.Settings.Default.PrinterMain))
             {
                 PrinterMain = Properties.Settings.Default.PrinterMain;
             }
 
-            if (!String.IsNullOrEmpty(Properties.Settings.Default.PrinterTrays))
+            if (!string.IsNullOrEmpty(Properties.Settings.Default.PrinterTrays))
             {
                 PrinterTray = Properties.Settings.Default.PrinterTrays;
             }
 
-            if (!String.IsNullOrEmpty ( Properties.Settings.Default.Folder )) {
+            if (!string.IsNullOrEmpty ( Properties.Settings.Default.Folder )) {
                 txtDir.Text = Properties.Settings.Default.Folder;
                 folder = Properties.Settings.Default.Folder;
             }
@@ -51,7 +50,8 @@ namespace AutomatedPrinting
             chkSub.Checked = Properties.Settings.Default.SubDir;
             chkArchive.Checked = Properties.Settings.Default.CreateArchive;
             cboPrintName.SelectedIndex = Properties.Settings.Default.PrintName ? 0 : 1;
-
+            cboBlank.SelectedIndex = Properties.Settings.Default.PrintBlank ? 0 : 1;
+            fPrintBlank = Properties.Settings.Default.PrintBlank;
             //chkSub.CheckedChanged += (o, args) =>
             //{
             //    Properties.Settings.Default.SubDir = chkSub.Checked;
@@ -78,7 +78,7 @@ namespace AutomatedPrinting
 
         
 
-        private void PrintBlank(string fileName)
+        private void DoPrintBlank(string fileName)
         {
             using (PrintDocument printDoc = new PrintDocument())
             {
@@ -99,6 +99,17 @@ namespace AutomatedPrinting
 
         }
 
+        private void PrintBlank(string fileName)
+        {
+            if (fPrintBlank)
+            {
+                DoPrintBlank(fileName);
+            }
+            else
+            {
+                PrintBlankObj = false;
+            }
+        }
         private void PrintFileEndded(object sender, PrintEventArgs e)
         {
             PrintBlankObj = false;
@@ -144,21 +155,21 @@ namespace AutomatedPrinting
 
         private void bStart_Click(object sender, EventArgs e)
         {
-            if (String.IsNullOrEmpty(folder))
+            if (string.IsNullOrEmpty(folder))
             {
                 MessageBox.Show(@"תקיית קבצים להדפסה לא נבחרה");
                 return;
             }
 
-            SimpleLog.SetLogFile ( ".\\Log", "Log_" );
+            SimpleLog.SetLogFile(".\\Log", "Log_");
 
 
-            txtDetails.Text = String.Empty;
+            txtDetails.Text = string.Empty;
             progressBar1.Value = 0;
 
             int counter = 0;
             var search = chkSub.Checked ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-            string [] files = Directory.GetFiles(folder, "*.*", search );
+            string[] files = Directory.GetFiles(folder, "*.*", search);
             int filesLen = files.Length;
 
             lblPR.Text = @"0 / " + filesLen;
@@ -166,64 +177,119 @@ namespace AutomatedPrinting
             {
                 txtDetails.Text += @"printing file : " + fileName + Environment.NewLine;
                 counter++;
-                progressBar1.Value = (counter/filesLen)*100;
+                progressBar1.Value = (counter / filesLen) * 100;
                 lblPR.Text = counter + @" / " + filesLen;
                 txtDetails.SelectionStart = txtDetails.Text.Length;
                 txtDetails.ScrollToCaret();
                 Application.DoEvents();
+                var ext = fileName.ToLower().Split('.')[1];
 
-                if (fileName.ToLower ().Contains ( ".pdf" )) {
+                if (ext == "pdf")
+                {
 
                     try
                     {
                         SimpleLog.Info("Starting process..");
-                        SimpleLog.Info ( "Print Blank.." );
-                        PrintBlank ( Path.GetFileName ( fileName ) );
-                        SimpleLog.Info ( "After PrintBlank.." );
-                        while (PrintBlankObj) {
-                            Thread.Sleep ( 500 );
+                        SimpleLog.Info("Print Blank..");
+                        PrintBlank(Path.GetFileName(fileName));
+                        SimpleLog.Info("After PrintBlank..");
+                        while (PrintBlankObj)
+                        {
+                            Thread.Sleep(500);
                         }
-                        SimpleLog.Info ( "Print PDF.." );
-                        PrintPdf ( fileName );
-                        Thread.Sleep ( 1000 );
-                        SimpleLog.Info ( "After PrintPdf.." );
-                        while (PrintPdfObj) {
-                            Thread.Sleep ( 500 );
+                        SimpleLog.Info("Print PDF..");
+                        PrintPdf(fileName);
+                        Thread.Sleep(1000);
+                        SimpleLog.Info("After PrintPdf..");
+                        while (PrintPdfObj)
+                        {
+                            Thread.Sleep(500);
                         }
-                        SimpleLog.Info ( "Ending process.." );
-                        Thread.Sleep ( 1000 );
+                        SimpleLog.Info("Ending process..");
+                        
                     }
                     catch (Exception ex)
                     {
+                        SimpleLog.Error ( "Print PDF failed" );
                         SimpleLog.Log(ex);
                     }
+                    finally {
+                        Thread.Sleep ( 1000 );
+                    }
+
+                }
+                else if (ext == "tif" || ext == "tiff" || ext == "jpeg" || ext == "jpg")
+                {
+                    try
+                    {
+                        PrintBlank(Path.GetFileName(fileName));
+                        while (PrintBlankObj)
+                        {
+                            Thread.Sleep(500);
+                        }
+                        Thread.Sleep(1000);
+                        PrintImage(fileName);
+                        while (PrintImageObj)
+                        {
+                            Thread.Sleep(500);
+                        }
+
+                    }
+                    catch (Exception ex)
+                    {
+                        SimpleLog.Error ( "Print image failed" );
+                        SimpleLog.Log(ex);
+                    }
+                    finally
+                    {
+                        Thread.Sleep ( 1000 );
+                    }
                     
                 }
-                else if (fileName.ToLower ().Contains ( ".tif" )) {
-                    PrintBlank ( Path.GetFileName ( fileName ) );
-                    while (PrintBlankObj) {
-                        Thread.Sleep ( 500 );
+                else if (ext == "doc" || ext == "docx")
+                {
+                    try
+                    {
+                        PrintBlank ( Path.GetFileName ( fileName ) );
+                        while (PrintBlankObj) {
+                            Thread.Sleep ( 500 );
+                        }
+                        Thread.Sleep ( 1000 );
+                        PrintWord ( fileName );
                     }
-                    Thread.Sleep ( 1000 );
-                    PrintTiff ( fileName );
-                    while (PrintTiffObj) {
-                        Thread.Sleep ( 500 );
+                    catch (Exception ex) {
+                        SimpleLog.Error ( "Print word failed" );
+                        SimpleLog.Log ( ex );
+                    }
+                    finally
+                    {
+                        Thread.Sleep ( 1000 );
                     }
                     
-                    
-                   
-                    Thread.Sleep ( 1000 );
                 }
-                else {
-                    PrintBlank ( Path.GetFileName ( fileName ) );
-                    Thread.Sleep ( 1000 );
-                    PrintFile ( fileName );
-                    Thread.Sleep ( 1000 );
-                    
-                    while (PrintBlankObj) {
-                        Thread.Sleep ( 500 );
+                else
+                {
+                    try
+                    {
+                        PrintBlank ( Path.GetFileName ( fileName ) );
+                        Thread.Sleep ( 1000 );
+                        PrintFile ( fileName );
+                        Thread.Sleep ( 1000 );
+
+                        while (PrintBlankObj) {
+                            Thread.Sleep ( 500 );
+                        }
                     }
-                    Thread.Sleep ( 1000 );
+                    catch (Exception ex) {
+                        SimpleLog.Error ( "Print other failed" );
+                        SimpleLog.Log ( ex );
+                    }
+                    finally
+                    {
+                        Thread.Sleep ( 1000 );
+                    }
+                    
+                    
                 }
             }
             if (chkArchive.Checked)
@@ -262,6 +328,38 @@ namespace AutomatedPrinting
             }
         }
 
+        private void PrintWord(string fileName)
+        {
+            SimpleLog.Info ( "Printing Word Started.." );
+            object fn = fileName;
+            object copies = "1";
+            object ppages = "";
+            object range = Microsoft.Office.Interop.Word.WdPrintOutRange.wdPrintAllDocument;
+            object items = Microsoft.Office.Interop.Word.WdPrintOutItem.wdPrintDocumentContent;
+            object pageType = Microsoft.Office.Interop.Word.WdPrintOutPages.wdPrintAllPages;
+            object oTrue = true;
+            object oFalse = false;
+            object oNull = null;
+            var oWordApp = new Microsoft.Office.Interop.Word.ApplicationClass ();
+            var oWordDoc = oWordApp.Documents.Add ( ref fn, ref oFalse, ref oFalse, ref oFalse );
+            oWordDoc.Activate ();
+            
+            SimpleLog.Info ( "Word document created.." );
+            Thread.Sleep ( 1000 );
+            object missing = Type.Missing;
+            oWordDoc.PrintOut ( ref oFalse, ref oFalse, ref range, ref missing, ref missing, ref missing,
+                ref items, ref copies, ref ppages, ref pageType, ref oFalse, ref oTrue,
+                ref missing, ref oFalse, ref missing, ref missing, ref missing, ref missing );
+
+            Thread.Sleep ( 1000 );
+            SimpleLog.Info ( "Word document printed.." );
+            oWordDoc.Close ( ref oFalse, ref oNull, ref oNull );
+            oWordDoc = null;
+            oWordApp.Quit ( ref oFalse, ref oNull, ref oNull );
+            Marshal.ReleaseComObject ( oWordApp );
+            oWordApp = null;
+            SimpleLog.Info ( "Word closed.." );
+        }
         
 
         private void PrintFile(string fileName)
@@ -284,13 +382,13 @@ namespace AutomatedPrinting
             }
         }
 
-        private void PrintTiff(string fileName)
+        private void PrintImage(string fileName)
         {
             printImg = Image.FromFile(fileName);
             pages = 0;
             using (PrintDocument printDoc = new PrintDocument())
             {
-                PrintTiffObj = true;
+                PrintImageObj = true;
                 if (!printDoc.PrinterSettings.IsValid)
                 {
                     MessageBox.Show(@"Printer settings are invalid");
@@ -306,7 +404,7 @@ namespace AutomatedPrinting
 
         private void PrintTiffFileEndded(object sender, PrintEventArgs e)
         {
-            PrintTiffObj = false;
+            PrintImageObj = false;
         }
 
         private void TiffPrintPage(object sender, PrintPageEventArgs e)
@@ -450,6 +548,24 @@ namespace AutomatedPrinting
         private void chkArchive_CheckedChanged ( object sender, EventArgs e )
         {
             Properties.Settings.Default.CreateArchive = chkArchive.Checked;
+            Properties.Settings.Default.Save ();
+        }
+
+        private void cboBlank_SelectedIndexChanged ( object sender, EventArgs e )
+        {
+            var index = cboBlank.SelectedIndex;
+            if (index == 0)
+            {
+                label4.Enabled = true;
+                cboPrintName.Enabled = true;
+            }
+            else
+            {
+                label4.Enabled = false;
+                cboPrintName.Enabled = false;
+            }
+            fPrintBlank = index == 0;
+            Properties.Settings.Default.PrintBlank = fPrintBlank;
             Properties.Settings.Default.Save ();
         }
     }
