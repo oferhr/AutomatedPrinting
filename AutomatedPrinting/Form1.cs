@@ -340,7 +340,7 @@ namespace AutomatedPrinting
             object oTrue = true;
             object oFalse = false;
             object oNull = null;
-            var oWordApp = new Microsoft.Office.Interop.Word.ApplicationClass ();
+            var oWordApp = new Microsoft.Office.Interop.Word.Application ();
             var oWordDoc = oWordApp.Documents.Add ( ref fn, ref oFalse, ref oFalse, ref oFalse );
             oWordDoc.Activate ();
             
@@ -385,6 +385,8 @@ namespace AutomatedPrinting
         private void PrintImage(string fileName)
         {
             printImg = Image.FromFile(fileName);
+            var h = printImg.Height;
+            var w = printImg.Width;
             pages = 0;
             using (PrintDocument printDoc = new PrintDocument())
             {
@@ -396,6 +398,7 @@ namespace AutomatedPrinting
                 }
                 printDoc.PrinterSettings.PrinterName = PrinterMain;
                 printDoc.PrintPage += TiffPrintPage;
+                printDoc.DefaultPageSettings.Landscape = w > h;
                 printDoc.EndPrint += PrintTiffFileEndded;
                 printDoc.PrintController = new StandardPrintController();
                 printDoc.Print();
