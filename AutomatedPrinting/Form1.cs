@@ -167,6 +167,12 @@ namespace AutomatedPrinting
             txtDetails.Text = string.Empty;
             progressBar1.Value = 0;
 
+            if (chbDirs.Checked)
+            {
+                startDirs();
+                return;
+            }
+
             int counter = 0;
             var search = chkSub.Checked ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
             string[] files = Directory.GetFiles(folder, "*.*", search);
@@ -182,126 +188,60 @@ namespace AutomatedPrinting
                 txtDetails.SelectionStart = txtDetails.Text.Length;
                 txtDetails.ScrollToCaret();
                 Application.DoEvents();
-                var ext = fileName.ToLower().Split('.')[1];
-
-                if (ext == "pdf")
-                {
-
-                    try
-                    {
-                        SimpleLog.Info("Starting process..");
-                        SimpleLog.Info("Print Blank..");
-                        PrintBlank(Path.GetFileName(fileName));
-                        SimpleLog.Info("After PrintBlank..");
-                        while (PrintBlankObj)
-                        {
-                            Thread.Sleep(500);
-                        }
-                        SimpleLog.Info("Print PDF..");
-                        PrintPdf(fileName);
-                        Thread.Sleep(1000);
-                        SimpleLog.Info("After PrintPdf..");
-                        while (PrintPdfObj)
-                        {
-                            Thread.Sleep(500);
-                        }
-                        SimpleLog.Info("Ending process..");
-                        
-                    }
-                    catch (Exception ex)
-                    {
-                        SimpleLog.Error ( "Print PDF failed" );
-                        SimpleLog.Log(ex);
-                    }
-                    finally {
-                        Thread.Sleep ( 1000 );
-                    }
-
-                }
-                else if (ext == "tif" || ext == "tiff" || ext == "jpeg" || ext == "jpg")
-                {
-                    try
-                    {
-                        PrintBlank(Path.GetFileName(fileName));
-                        while (PrintBlankObj)
-                        {
-                            Thread.Sleep(500);
-                        }
-                        Thread.Sleep(1000);
-                        PrintImage(fileName);
-                        while (PrintImageObj)
-                        {
-                            Thread.Sleep(500);
-                        }
-
-                    }
-                    catch (Exception ex)
-                    {
-                        SimpleLog.Error ( "Print image failed" );
-                        SimpleLog.Log(ex);
-                    }
-                    finally
-                    {
-                        Thread.Sleep ( 1000 );
-                    }
-                    
-                }
-                else if (ext == "doc" || ext == "docx")
-                {
-                    try
-                    {
-                        PrintBlank ( Path.GetFileName ( fileName ) );
-                        while (PrintBlankObj) {
-                            Thread.Sleep ( 500 );
-                        }
-                        Thread.Sleep ( 1000 );
-                        PrintWord ( fileName );
-                    }
-                    catch (Exception ex) {
-                        SimpleLog.Error ( "Print word failed" );
-                        SimpleLog.Log ( ex );
-                    }
-                    finally
-                    {
-                        Thread.Sleep ( 1000 );
-                    }
-                    
-                }
-                else
-                {
-                    try
-                    {
-                        PrintBlank ( Path.GetFileName ( fileName ) );
-                        Thread.Sleep ( 1000 );
-                        PrintFile ( fileName );
-                        Thread.Sleep ( 1000 );
-
-                        while (PrintBlankObj) {
-                            Thread.Sleep ( 500 );
-                        }
-                    }
-                    catch (Exception ex) {
-                        SimpleLog.Error ( "Print other failed" );
-                        SimpleLog.Log ( ex );
-                    }
-                    finally
-                    {
-                        Thread.Sleep ( 1000 );
-                    }
-                    
-                    
-                }
+                printFile(fileName);
             }
+            archive(files);
+        }
+        private void startDirs()
+        {
+            var search = chkSub.Checked ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+            string[] files = Directory.GetFiles(folder, "*.*", search);
+            int filesLen = files.Length;
+
+            lblPR.Text = @"0 / " + filesLen;
+            int counter = 0;
+            string[] dirs = Directory.GetDirectories(folder);
+            foreach(var dir in dirs)
+            {
+                SimpleLog.Info("Print Blank.. - " + new DirectoryInfo(dir).Name);
+                txtDetails.Text += @"printing blank : " + new DirectoryInfo(dir).Name + Environment.NewLine;
+                txtDetails.SelectionStart = txtDetails.Text.Length;
+                txtDetails.ScrollToCaret();
+                Application.DoEvents();
+                PrintBlank(new DirectoryInfo(dir).Name);
+                SimpleLog.Info("After PrintBlank..");
+                while (PrintBlankObj)
+                {
+                    Thread.Sleep(500);
+                }
+
+                string[] curfiles = Directory.GetFiles(dir, "*.*", search);
+                foreach (string fileName in curfiles)
+                {
+                    txtDetails.Text += @"printing file : " + fileName + Environment.NewLine;
+                    counter++;
+                    progressBar1.Value = (counter / filesLen) * 100;
+                    lblPR.Text = counter + @" / " + filesLen;
+                    txtDetails.SelectionStart = txtDetails.Text.Length;
+                    txtDetails.ScrollToCaret();
+                    Application.DoEvents();
+                    printFile(fileName);
+                }
+                archive(curfiles);
+            }
+        }
+        private void archive(string[] files)
+        {
             if (chkArchive.Checked)
             {
-                
-                var dt = DateTime.Now.ToString ( "dd.MM.yy.HH.mm" );
+
+                var dt = DateTime.Now.ToString("dd.MM.yy.HH.mm");
                 txtDetails.Text += @"Moving all file into archive folder - " + dt + Environment.NewLine;
-                Application.DoEvents ();
+                Application.DoEvents();
                 var path = Path.Combine(folder, dt);
                 if (!Directory.Exists(path))
                 {
-                    Directory.CreateDirectory ( path );
+                    Directory.CreateDirectory(path);
                 }
 
                 foreach (string fileName in files)
@@ -310,10 +250,10 @@ namespace AutomatedPrinting
                     if (!string.IsNullOrEmpty(newPath))
                     {
                         txtDetails.Text += @"Moving file - " + fileName + Environment.NewLine;
-                        Application.DoEvents ();
+                        Application.DoEvents();
                         try
                         {
-                            File.Move ( fileName, Path.Combine ( path, newPath ) );
+                            File.Move(fileName, Path.Combine(path, newPath));
                         }
                         catch (Exception exception)
                         {
@@ -321,10 +261,142 @@ namespace AutomatedPrinting
                             txtDetails.Text += @"ERROR Moving file - " + fileName + "----" + exception.Message + Environment.NewLine;
                             txtDetails.Text += Environment.NewLine;
                         }
-                        
+
+                    }
+
+                }
+            }
+        }
+
+        private void printFile(string fileName)
+        {
+            var ext = fileName.ToLower().Split('.')[1];
+
+            if (ext == "pdf")
+            {
+
+                try
+                {
+                    SimpleLog.Info("Starting process..");
+                    if (!chbDirs.Checked)
+                    {
+                        SimpleLog.Info("Print Blank..");
+                        PrintBlank(Path.GetFileName(fileName));
+                        SimpleLog.Info("After PrintBlank..");
+                        while (PrintBlankObj)
+                        {
+                            Thread.Sleep(500);
+                        }
                     }
                     
+                    SimpleLog.Info("Print PDF..");
+                    PrintPdf(fileName);
+                    Thread.Sleep(1000);
+                    SimpleLog.Info("After PrintPdf..");
+                    while (PrintPdfObj)
+                    {
+                        Thread.Sleep(500);
+                    }
+                    SimpleLog.Info("Ending process..");
+
                 }
+                catch (Exception ex)
+                {
+                    SimpleLog.Error("Print PDF failed");
+                    SimpleLog.Log(ex);
+                }
+                finally
+                {
+                    Thread.Sleep(1000);
+                }
+
+            }
+            else if (ext == "tif" || ext == "tiff" || ext == "jpeg" || ext == "jpg")
+            {
+                try
+                {
+                    if (!chbDirs.Checked)
+                    {
+                        PrintBlank(Path.GetFileName(fileName));
+                        while (PrintBlankObj)
+                        {
+                            Thread.Sleep(500);
+                        }
+                        Thread.Sleep(1000);
+                    }
+                    PrintImage(fileName);
+                    while (PrintImageObj)
+                    {
+                        Thread.Sleep(500);
+                    }
+
+                }
+                catch (Exception ex)
+                {
+                    SimpleLog.Error("Print image failed");
+                    SimpleLog.Log(ex);
+                }
+                finally
+                {
+                    Thread.Sleep(1000);
+                }
+
+            }
+            else if (ext == "doc" || ext == "docx")
+            {
+                try
+                {
+                    if (!chbDirs.Checked)
+                    {
+                        PrintBlank(Path.GetFileName(fileName));
+                        while (PrintBlankObj)
+                        {
+                            Thread.Sleep(500);
+                        }
+                        Thread.Sleep(1000);
+                    }
+                    PrintWord(fileName);
+                }
+                catch (Exception ex)
+                {
+                    SimpleLog.Error("Print word failed");
+                    SimpleLog.Log(ex);
+                }
+                finally
+                {
+                    Thread.Sleep(1000);
+                }
+
+            }
+            else
+            {
+                try
+                {
+                    if (!chbDirs.Checked)
+                    {
+                        PrintBlank(Path.GetFileName(fileName));
+                        Thread.Sleep(1000);
+                       
+                        Thread.Sleep(1000);
+
+                        while (PrintBlankObj)
+                        {
+                            Thread.Sleep(500);
+                        }
+                    }
+                    PrintFile(fileName);
+                }
+                catch (Exception ex)
+                {
+                    SimpleLog.Error("Print other failed");
+                    SimpleLog.Log(ex);
+                }
+                finally
+                {
+                    Thread.Sleep(1000);
+                }
+
+
             }
         }
 

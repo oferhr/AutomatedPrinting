@@ -46,6 +46,7 @@
             this.chkArchive = new System.Windows.Forms.CheckBox();
             this.cboBlank = new System.Windows.Forms.ComboBox();
             this.label5 = new System.Windows.Forms.Label();
+            this.chbDirs = new System.Windows.Forms.CheckBox();
             this.SuspendLayout();
             // 
             // label1
@@ -109,7 +110,7 @@
             // 
             // bCancel
             // 
-            this.bCancel.Location = new System.Drawing.Point(301, 370);
+            this.bCancel.Location = new System.Drawing.Point(301, 415);
             this.bCancel.Name = "bCancel";
             this.bCancel.Size = new System.Drawing.Size(75, 23);
             this.bCancel.TabIndex = 7;
@@ -119,7 +120,7 @@
             // 
             // bStart
             // 
-            this.bStart.Location = new System.Drawing.Point(432, 370);
+            this.bStart.Location = new System.Drawing.Point(432, 415);
             this.bStart.Name = "bStart";
             this.bStart.Size = new System.Drawing.Size(75, 23);
             this.bStart.TabIndex = 8;
@@ -130,7 +131,7 @@
             // txtDetails
             // 
             this.txtDetails.BackColor = System.Drawing.Color.Silver;
-            this.txtDetails.Location = new System.Drawing.Point(12, 450);
+            this.txtDetails.Location = new System.Drawing.Point(12, 495);
             this.txtDetails.Name = "txtDetails";
             this.txtDetails.ReadOnly = true;
             this.txtDetails.ScrollBars = System.Windows.Forms.RichTextBoxScrollBars.Vertical;
@@ -140,7 +141,7 @@
             // 
             // progressBar1
             // 
-            this.progressBar1.Location = new System.Drawing.Point(93, 412);
+            this.progressBar1.Location = new System.Drawing.Point(93, 457);
             this.progressBar1.Name = "progressBar1";
             this.progressBar1.Size = new System.Drawing.Size(526, 23);
             this.progressBar1.Step = 1;
@@ -150,7 +151,7 @@
             // 
             this.lblPR.AutoSize = true;
             this.lblPR.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
-            this.lblPR.Location = new System.Drawing.Point(648, 415);
+            this.lblPR.Location = new System.Drawing.Point(648, 460);
             this.lblPR.Name = "lblPR";
             this.lblPR.Size = new System.Drawing.Size(64, 20);
             this.lblPR.TabIndex = 11;
@@ -233,11 +234,23 @@
             this.label5.TabIndex = 17;
             this.label5.Text = "הדפס דף ירוק";
             // 
+            // chbDirs
+            // 
+            this.chbDirs.AutoSize = true;
+            this.chbDirs.Font = new System.Drawing.Font("Arial", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
+            this.chbDirs.Location = new System.Drawing.Point(621, 373);
+            this.chbDirs.Name = "chbDirs";
+            this.chbDirs.Size = new System.Drawing.Size(173, 26);
+            this.chbDirs.TabIndex = 19;
+            this.chbDirs.Text = "הדפסה לפי תיקיות";
+            this.chbDirs.UseVisualStyleBackColor = true;
+            // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(813, 581);
+            this.ClientSize = new System.Drawing.Size(813, 626);
+            this.Controls.Add(this.chbDirs);
             this.Controls.Add(this.cboBlank);
             this.Controls.Add(this.label5);
             this.Controls.Add(this.chkArchive);
@@ -283,6 +296,7 @@
         private System.Windows.Forms.CheckBox chkArchive;
         private System.Windows.Forms.ComboBox cboBlank;
         private System.Windows.Forms.Label label5;
+        private System.Windows.Forms.CheckBox chbDirs;
     }
 }
 
