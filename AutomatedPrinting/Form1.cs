@@ -208,7 +208,7 @@ namespace AutomatedPrinting
                 txtDetails.SelectionStart = txtDetails.Text.Length;
                 txtDetails.ScrollToCaret();
                 Application.DoEvents();
-                PrintBlank(new DirectoryInfo(dir).Name);
+               // PrintBlank(new DirectoryInfo(dir).Name);
                 SimpleLog.Info("After PrintBlank..");
                 while (PrintBlankObj)
                 {
@@ -220,14 +220,14 @@ namespace AutomatedPrinting
                 {
                     txtDetails.Text += @"printing file : " + fileName + Environment.NewLine;
                     counter++;
-                    progressBar1.Value = (counter / filesLen) * 100;
+                    progressBar1.Value = filesLen == 0 ? 0: (counter / filesLen) * 100;
                     lblPR.Text = counter + @" / " + filesLen;
                     txtDetails.SelectionStart = txtDetails.Text.Length;
                     txtDetails.ScrollToCaret();
                     Application.DoEvents();
-                    printFile(fileName);
+                    //printFile(fileName);
                 }
-                archive(curfiles);
+               // archive(curfiles);
             }
         }
         private void archive(string[] files)
