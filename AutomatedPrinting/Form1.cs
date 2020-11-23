@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Configuration;
 using System.Diagnostics;
 using System.Drawing;
@@ -8,17 +9,21 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
-using PdfiumViewer;
 using SimpleLogger;
+using Spire.Pdf;
+using Spire.Pdf.Graphics;
+using Spire.Pdf.Print;
 
 namespace AutomatedPrinting
 {
     public partial class Form1 : Form
     {
         private string folder;
-        private string currentFileName;
+        // private string currentFileName;
+        private int PrintBlankMode;
         private static string PrinterMain;
-        private static string PrinterTray;
+        private static string TrayFiles;
+        private static string TrayBlank;
         private static bool PrintBlankObj;
         private static bool PrintPdfObj;
         private static bool PrintImageObj;
@@ -26,6 +31,7 @@ namespace AutomatedPrinting
         private static string OpenFolder;
         private int pages;
         private static bool fPrintBlank = true;
+        private Dictionary<string, PaperSource> trays = new Dictionary<string, PaperSource>();
         public Form1()
         {
             InitializeComponent();
@@ -37,9 +43,13 @@ namespace AutomatedPrinting
                 PrinterMain = Properties.Settings.Default.PrinterMain;
             }
 
-            if (!string.IsNullOrEmpty(Properties.Settings.Default.PrinterTrays))
+            if (!string.IsNullOrEmpty(Properties.Settings.Default.TrayFiles))
             {
-                PrinterTray = Properties.Settings.Default.PrinterTrays;
+                TrayFiles = Properties.Settings.Default.TrayFiles;
+            }
+            if (!string.IsNullOrEmpty(Properties.Settings.Default.TrayBlank))
+            {
+                TrayBlank = Properties.Settings.Default.TrayBlank;
             }
 
             if (!string.IsNullOrEmpty ( Properties.Settings.Default.Folder )) {
@@ -50,53 +60,92 @@ namespace AutomatedPrinting
             chkSub.Checked = Properties.Settings.Default.SubDir;
             chkArchive.Checked = Properties.Settings.Default.CreateArchive;
             cboPrintName.SelectedIndex = Properties.Settings.Default.PrintName ? 0 : 1;
-            cboBlank.SelectedIndex = Properties.Settings.Default.PrintBlank ? 0 : 1;
-            fPrintBlank = Properties.Settings.Default.PrintBlank;
+            cboBlank.SelectedIndex = Properties.Settings.Default.PrintBlank;
+            
             //chkSub.CheckedChanged += (o, args) =>
             //{
             //    Properties.Settings.Default.SubDir = chkSub.Checked;
             //    Properties.Settings.Default.Save ();
             //};
             //cbo
-
+            var printers = GetAllPrinterList();
+            cboPrinter.Items.AddRange(printers.ToArray());
             int counterMain = 0;
-            int counterTray = 0;
             int counter = 0;
             foreach (var printer in PrinterSettings.InstalledPrinters)
             {
                 if (printer.ToString() == PrinterMain)
                     counterMain = counter;
-                if (printer.ToString() == PrinterTray)
-                    counterTray = counter;
-                cboTrays.Items.Add(printer);
-                cboMain.Items.Add(printer);
+                
                 counter++;
             }
-            cboTrays.SelectedIndex = counterTray;
-            cboMain.SelectedIndex = counterMain;
+            cboPrinter.SelectedIndex = counterMain;
+            
         }
 
         
 
         private void DoPrintBlank(string fileName)
         {
-            using (PrintDocument printDoc = new PrintDocument())
+            try
             {
-                currentFileName = fileName;
+                SimpleLog.Log("Print Blank :  ");
                 PrintBlankObj = true;
-                if (!printDoc.PrinterSettings.IsValid)
+                //currentFileName = fileName;
+                PdfDocument doc = WriteToDoc(fileName);
+                doc.PrintSettings.PrinterName = cboPrinter.SelectedItem.ToString();
+                doc.PrintSettings.EndPrint += PrintSettings_EndPrint1;
+                doc.PrintSettings.PaperSettings += delegate (object sender1, PdfPaperSettingsEventArgs e)
                 {
-                    MessageBox.Show(@"Printer settings are invalid");
-                    return;
-                }
-                
-                printDoc.PrinterSettings.PrinterName = PrinterTray;
-                printDoc.PrintPage += PrintPage;
-                printDoc.EndPrint += PrintFileEndded;
-                printDoc.PrintController = new StandardPrintController();
-                printDoc.Print();
+                    SimpleLog.Log("Print Blank     ---   using tray : " + trays[cboSep.SelectedItem.ToString()]);
+                    e.CurrentPaperSource = trays[cboSep.SelectedItem.ToString()];
+                };
+                doc.Print();
+                Thread.Sleep(500);
             }
+            catch (Exception ex)
+            {
+                SimpleLog.Log(ex);
+            }
+            //using (PrintDocument printDoc = new PrintDocument())
+            //{
+            //    currentFileName = fileName;
+                
+            //    if (!printDoc.PrinterSettings.IsValid)
+            //    {
+            //        MessageBox.Show(@"Printer settings are invalid");
+            //        return;
+            //    }
+                
+            //    //printDoc.PrinterSettings.PrinterName = PrinterTray;
+            //    //printDoc.PrintPage += PrintPage;
+            //    //printDoc.EndPrint += PrintFileEndded;
+            //    //printDoc.PrintController = new StandardPrintController();
+            //    //printDoc.Print();
+            //}
 
+        }
+        private PdfDocument WriteToDoc(string fileName)
+        {
+            PdfDocument doc = new PdfDocument();
+            doc.LoadFromFile(@"empty.pdf");
+            if (cboPrintName.SelectedIndex == 0)
+            {
+                var page = doc.Pages[0];
+                PdfFont font = new PdfFont(PdfFontFamily.Helvetica, 30f);
+
+                PdfSolidBrush brush = new PdfSolidBrush(Color.Blue);
+                PdfStringFormat centerAlignment = new PdfStringFormat(PdfTextAlignment.Center, PdfVerticalAlignment.Middle);
+                page.Canvas.DrawString(fileName, font, brush, page.Canvas.ClientSize.Width / 2, 40, centerAlignment);
+
+            }
+            return doc;
+        }
+       
+
+        private void PrintSettings_EndPrint1(object sender, PrintEventArgs e)
+        {
+            PrintBlankObj = false;
         }
 
         private void PrintBlank(string fileName)
@@ -110,25 +159,26 @@ namespace AutomatedPrinting
                 PrintBlankObj = false;
             }
         }
-        private void PrintFileEndded(object sender, PrintEventArgs e)
-        {
-            PrintBlankObj = false;
-        }
+        //private void PrintFileEndded(object sender, PrintEventArgs e)
+        //{
+        //    PrintBlankObj = false;
+        //}
 
-        private void PrintPage(object sender, PrintPageEventArgs e)
-        {
-            if (cboPrintName.SelectedIndex == 0)
-            {
-                var printFont = new Font ( "Arial", 30 );
-                var sf = new StringFormat
-                {
-                    Alignment = StringAlignment.Center,
-                    LineAlignment = StringAlignment.Center
-                };
-                e.Graphics.DrawString ( currentFileName, printFont,  Brushes.Black, e.PageBounds, sf);
-            }
+        //private void PrintPage(object sender, PrintPageEventArgs e)
+        //{
+            
+        //    //if (cboPrintName.SelectedIndex == 0)
+        //    //{
+        //    //    var printFont = new Font ( "Arial", 30 );
+        //    //    var sf = new StringFormat
+        //    //    {
+        //    //        Alignment = StringAlignment.Center,
+        //    //        LineAlignment = StringAlignment.Center
+        //    //    };
+        //    //    e.Graphics.DrawString ( currentFileName, printFont,  Brushes.Black, e.PageBounds, sf);
+        //    //}
            
-        }
+        //}
        
         private void btnDir_Click(object sender, EventArgs e)
         {
@@ -167,7 +217,7 @@ namespace AutomatedPrinting
             txtDetails.Text = string.Empty;
             progressBar1.Value = 0;
 
-            if (chbDirs.Checked)
+            if (PrintBlankMode == 2)
             {
                 startDirs();
                 return;
@@ -177,10 +227,20 @@ namespace AutomatedPrinting
             var search = chkSub.Checked ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
             string[] files = Directory.GetFiles(folder, "*.*", search);
             int filesLen = files.Length;
-
+            Array.Sort(files, StringComparer.InvariantCulture);
             lblPR.Text = @"0 / " + filesLen;
             foreach (string fileName in files)
             {
+                if (PrintBlankMode > 0)
+                {
+                    SimpleLog.Info("Print Blank.. - " + fileName);
+                    txtDetails.Text += @"printing blank : " + fileName + Environment.NewLine;
+                    txtDetails.SelectionStart = txtDetails.Text.Length;
+                    txtDetails.ScrollToCaret();
+                    Application.DoEvents();
+                    PrintBlank(fileName);
+                }
+                
                 txtDetails.Text += @"printing file : " + fileName + Environment.NewLine;
                 counter++;
                 progressBar1.Value = (counter / filesLen) * 100;
@@ -208,7 +268,7 @@ namespace AutomatedPrinting
                 txtDetails.SelectionStart = txtDetails.Text.Length;
                 txtDetails.ScrollToCaret();
                 Application.DoEvents();
-               // PrintBlank(new DirectoryInfo(dir).Name);
+                PrintBlank(new DirectoryInfo(dir).Name);
                 SimpleLog.Info("After PrintBlank..");
                 while (PrintBlankObj)
                 {
@@ -216,6 +276,7 @@ namespace AutomatedPrinting
                 }
 
                 string[] curfiles = Directory.GetFiles(dir, "*.*", search);
+                Array.Sort(curfiles, StringComparer.InvariantCulture);
                 foreach (string fileName in curfiles)
                 {
                     txtDetails.Text += @"printing file : " + fileName + Environment.NewLine;
@@ -225,9 +286,9 @@ namespace AutomatedPrinting
                     txtDetails.SelectionStart = txtDetails.Text.Length;
                     txtDetails.ScrollToCaret();
                     Application.DoEvents();
-                    //printFile(fileName);
+                    printFile(fileName);
                 }
-               // archive(curfiles);
+                archive(curfiles);
             }
         }
         private void archive(string[] files)
@@ -278,7 +339,7 @@ namespace AutomatedPrinting
                 try
                 {
                     SimpleLog.Info("Starting process..");
-                    if (!chbDirs.Checked)
+                    if (PrintBlankMode == 1)
                     {
                         SimpleLog.Info("Print Blank..");
                         PrintBlank(Path.GetFileName(fileName));
@@ -315,7 +376,7 @@ namespace AutomatedPrinting
             {
                 try
                 {
-                    if (!chbDirs.Checked)
+                    if (PrintBlankMode < 2)
                     {
                         PrintBlank(Path.GetFileName(fileName));
                         while (PrintBlankObj)
@@ -346,7 +407,7 @@ namespace AutomatedPrinting
             {
                 try
                 {
-                    if (!chbDirs.Checked)
+                    if (PrintBlankMode < 2)
                     {
                         PrintBlank(Path.GetFileName(fileName));
                         while (PrintBlankObj)
@@ -372,7 +433,7 @@ namespace AutomatedPrinting
             {
                 try
                 {
-                    if (!chbDirs.Checked)
+                    if (PrintBlankMode < 2)
                     {
                         PrintBlank(Path.GetFileName(fileName));
                         Thread.Sleep(1000);
@@ -534,53 +595,77 @@ namespace AutomatedPrinting
         {
             try
             {
-                SimpleLog.Info ( "Enter PrintPdf.." );
                 PrintPdfObj = true;
-                // Create the printer settings for our printer
-                var printerSettings = new PrinterSettings
-                {
-                    PrinterName = PrinterMain,
-                    Copies = 1
-                };
-                SimpleLog.Info ( "After Set Settings.." );
-                // Create our page settings for the paper size selected
-                var pageSettings = new PageSettings(printerSettings)
-                {
-                    Margins = new Margins ( 0, 0, 0, 0 )
-                };
-                SimpleLog.Info ( "After Set Margins.." );
-                foreach (PaperSize paperSize in printerSettings.PaperSizes) {
-                    if (paperSize.PaperName == "A4") {
-                        pageSettings.PaperSize = paperSize;
-                        break;
-                    }
-                    SimpleLog.Info ( "After Set PaperSize.." );
-                }
+                SimpleLog.Log("Print Pdf :  " + filename);
+                PdfDocument doc = new PdfDocument();
+                doc.LoadFromFile(filename);
 
-                // Now print the PDF document
-                using (var document = PdfDocument.Load ( filename )) {
-                    using (var printDocument = document.CreatePrintDocument (PdfPrintMode.ShrinkToMargin)) {
-                        SimpleLog.Info ( "Set Print Object.." );
-                        printDocument.PrinterSettings = printerSettings;
-                        printDocument.DefaultPageSettings = pageSettings;
-                        printDocument.PrintController = new StandardPrintController ();
-                        printDocument.EndPrint += (sender, args) =>
-                        {
-                            SimpleLog.Info ( "Print Ended.." );
-                            PrintPdfObj = false;
-                        };
-                        printDocument.Print ();
-                        SimpleLog.Info ( "After Print Method.." );
-                    }
-                }
+                doc.PrintSettings.EndPrint += PrintSettings_EndPrint;
+                doc.PrintSettings.PrinterName = cboPrinter.SelectedItem.ToString();
+                //doc.PrintSettings.PaperSize = new PaperSize().
+                doc.PrintSettings.PaperSettings += delegate (object sender, PdfPaperSettingsEventArgs e)
+                {
+                    SimpleLog.Log("Print Pdf :  " + filename + "  ---   using tray : " + trays[cboFiles.SelectedItem.ToString()]);
+                    e.CurrentPaperSource = trays[cboFiles.SelectedItem.ToString()];
+                };
+                doc.Print();
                 return true;
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 SimpleLog.Log(ex);
                 txtDetails.Text = @"Error : " + ex.Message;
                 return false;
             }
+            //try
+            //{
+            //    SimpleLog.Info ( "Enter PrintPdf.." );
+            //    PrintPdfObj = true;
+            //    // Create the printer settings for our printer
+            //    var printerSettings = new PrinterSettings
+            //    {
+            //        PrinterName = PrinterMain,
+            //        Copies = 1
+            //    };
+            //    SimpleLog.Info ( "After Set Settings.." );
+            //    // Create our page settings for the paper size selected
+            //    var pageSettings = new PageSettings(printerSettings)
+            //    {
+            //        Margins = new Margins ( 0, 0, 0, 0 )
+            //    };
+            //    SimpleLog.Info ( "After Set Margins.." );
+            //    foreach (PaperSize paperSize in printerSettings.PaperSizes) {
+            //        if (paperSize.PaperName == "A4") {
+            //            pageSettings.PaperSize = paperSize;
+            //            break;
+            //        }
+            //        SimpleLog.Info ( "After Set PaperSize.." );
+            //    }
+
+            //    // Now print the PDF document
+            //    using (var document = PdfDocument.Load ( filename )) {
+            //        using (var printDocument = document.CreatePrintDocument (PdfPrintMode.ShrinkToMargin)) {
+            //            SimpleLog.Info ( "Set Print Object.." );
+            //            printDocument.PrinterSettings = printerSettings;
+            //            printDocument.DefaultPageSettings = pageSettings;
+            //            printDocument.PrintController = new StandardPrintController ();
+            //            printDocument.EndPrint += (sender, args) =>
+            //            {
+            //                SimpleLog.Info ( "Print Ended.." );
+            //                PrintPdfObj = false;
+            //            };
+            //            printDocument.Print ();
+            //            SimpleLog.Info ( "After Print Method.." );
+            //        }
+            //    }
+            //    return true;
+            //}
+            //catch(Exception ex)
+            //{
+            //    SimpleLog.Log(ex);
+            //    txtDetails.Text = @"Error : " + ex.Message;
+            //    return false;
+            //}
         }
         //For whatever reason, sometimes adobe likes to be a stage 5 clinger.
         //So here we kill it with fire.
@@ -594,20 +679,24 @@ namespace AutomatedPrinting
         //    }
         //}
 
-        private void cboMain_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            PrinterMain = cboMain.SelectedItem.ToString();
-            Properties.Settings.Default.PrinterMain = PrinterMain;
-            Properties.Settings.Default.Save();
-        }
+        //private void cboMain_SelectedIndexChanged(object sender, EventArgs e)
+        //{
+        //    //PrinterMain = cboMain.SelectedItem.ToString();
+        //    //Properties.Settings.Default.PrinterMain = PrinterMain;
+        //    //Properties.Settings.Default.Save();
+        //}
 
-        private void cboTrays_SelectedIndexChanged(object sender, EventArgs e)
+        //private void cboTrays_SelectedIndexChanged(object sender, EventArgs e)
+        //{
+        //    //PrinterTray = cboTrays.SelectedItem.ToString();
+        //    //Properties.Settings.Default.PrinterTrays = PrinterTray;
+        //    //Properties.Settings.Default.Save();
+        //}
+        private void PrintSettings_EndPrint(object sender, System.Drawing.Printing.PrintEventArgs e)
         {
-            PrinterTray = cboTrays.SelectedItem.ToString();
-            Properties.Settings.Default.PrinterTrays = PrinterTray;
-            Properties.Settings.Default.Save();
+            SimpleLog.Info("Print Ended..");
+            PrintPdfObj = false;
         }
-
         private void chkSub_CheckedChanged ( object sender, EventArgs e )
         {
             Properties.Settings.Default.SubDir = chkSub.Checked;
@@ -629,19 +718,86 @@ namespace AutomatedPrinting
         private void cboBlank_SelectedIndexChanged ( object sender, EventArgs e )
         {
             var index = cboBlank.SelectedIndex;
-            if (index == 0)
+            PrintBlankMode = index;
+            //fPrintBlank = index;
+            Properties.Settings.Default.PrintBlank = index;
+            Properties.Settings.Default.Save ();
+        }
+        private List<string> GetAllPrinterList()
+        {
+            var _prntrs = new List<string>();
+            //ManagementScope objScope = new ManagementScope(ManagementPath.DefaultPath); //For the local Access
+            //objScope.Connect();
+
+            //SelectQuery selectQuery = new SelectQuery();
+            //selectQuery.QueryString = "Select * from win32_Printer";
+            //ManagementObjectSearcher MOS = new ManagementObjectSearcher(objScope, selectQuery);
+            //ManagementObjectCollection MOC = MOS.Get();
+            //foreach (ManagementObject mo in MOC)
+            //{
+            //    _prntrs.Add(mo["Name"].ToString());
+            //}
+            foreach (string printer in PrinterSettings.InstalledPrinters)
             {
-                label4.Enabled = true;
-                cboPrintName.Enabled = true;
+                _prntrs.Add(printer);
+            }
+            return _prntrs;
+        }
+
+        private void cboPrinter_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            var printerName = cboPrinter.SelectedItem.ToString();
+            var counterBlank = -1;
+            var counterFiles = -1;
+            PrintDocument printDoc = new PrintDocument();
+            printDoc.PrinterSettings.PrinterName = printerName;
+            if (printDoc.PrinterSettings.IsValid)
+            {
+                Properties.Settings.Default.PrinterMain = printerName;
+                Properties.Settings.Default.Save();
+                PaperSource pkSource;
+                for (int i = 0; i < printDoc.PrinterSettings.PaperSources.Count; i++)
+                {
+                    pkSource = printDoc.PrinterSettings.PaperSources[i];
+                    cboFiles.Items.Add(pkSource.SourceName);
+                    cboSep.Items.Add(pkSource.SourceName);
+                    trays.Add(pkSource.SourceName, pkSource);
+                    if (!string.IsNullOrEmpty(Properties.Settings.Default.TrayBlank) && pkSource.SourceName == Properties.Settings.Default.TrayBlank)
+                    {
+                        counterBlank = i;
+                    }
+                    if (!string.IsNullOrEmpty(Properties.Settings.Default.TrayFiles) && pkSource.SourceName == Properties.Settings.Default.TrayFiles)
+                    {
+                        counterFiles = i;
+                    }
+                }
             }
             else
             {
-                label4.Enabled = false;
-                cboPrintName.Enabled = false;
+                MessageBox.Show("Printer is not valid");
             }
-            fPrintBlank = index == 0;
-            Properties.Settings.Default.PrintBlank = fPrintBlank;
-            Properties.Settings.Default.Save ();
+            if(counterBlank > -1)
+            {
+                cboSep.SelectedIndex = counterBlank;
+            }
+            if (counterFiles > -1)
+            {
+                cboFiles.SelectedIndex = counterFiles;
+            }
+        }
+
+        private void cboSep_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            var tray = cboSep.SelectedItem.ToString();
+            Properties.Settings.Default.TrayBlank = tray;
+            Properties.Settings.Default.Save();
+        }
+
+        private void cboFiles_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            var tray = cboFiles.SelectedItem.ToString();
+            Properties.Settings.Default.TrayFiles = tray;
+            Properties.Settings.Default.Save();
         }
     }
 }

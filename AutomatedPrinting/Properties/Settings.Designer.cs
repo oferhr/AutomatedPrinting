@@ -12,7 +12,7 @@ namespace AutomatedPrinting.Properties {
     
     
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
-    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.VisualStudio.Editors.SettingsDesigner.SettingsSingleFileGenerator", "16.6.0.0")]
+    [global::System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.VisualStudio.Editors.SettingsDesigner.SettingsSingleFileGenerator", "16.7.0.0")]
     internal sealed partial class Settings : global::System.Configuration.ApplicationSettingsBase {
         
         private static Settings defaultInstance = ((Settings)(global::System.Configuration.ApplicationSettingsBase.Synchronized(new Settings())));
@@ -32,18 +32,6 @@ namespace AutomatedPrinting.Properties {
             }
             set {
                 this["PrinterMain"] = value;
-            }
-        }
-        
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("")]
-        public string PrinterTrays {
-            get {
-                return ((string)(this["PrinterTrays"]));
-            }
-            set {
-                this["PrinterTrays"] = value;
             }
         }
         
@@ -97,13 +85,37 @@ namespace AutomatedPrinting.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("True")]
-        public bool PrintBlank {
+        [global::System.Configuration.DefaultSettingValueAttribute("0")]
+        public int PrintBlank {
             get {
-                return ((bool)(this["PrintBlank"]));
+                return ((int)(this["PrintBlank"]));
             }
             set {
                 this["PrintBlank"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string TrayFiles {
+            get {
+                return ((string)(this["TrayFiles"]));
+            }
+            set {
+                this["TrayFiles"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string TrayBlank {
+            get {
+                return ((string)(this["TrayBlank"]));
+            }
+            set {
+                this["TrayBlank"] = value;
             }
         }
     }
