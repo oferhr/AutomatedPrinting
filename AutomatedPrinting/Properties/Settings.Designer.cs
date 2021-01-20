@@ -118,5 +118,17 @@ namespace AutomatedPrinting.Properties {
                 this["TrayBlank"] = value;
             }
         }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string Archive {
+            get {
+                return ((string)(this["Archive"]));
+            }
+            set {
+                this["Archive"] = value;
+            }
+        }
     }
 }

@@ -48,6 +48,9 @@
             this.cboFiles = new System.Windows.Forms.ComboBox();
             this.cboSep = new System.Windows.Forms.ComboBox();
             this.label6 = new System.Windows.Forms.Label();
+            this.bArchiveBrowse = new System.Windows.Forms.Button();
+            this.txtArchive = new System.Windows.Forms.TextBox();
+            this.label3 = new System.Windows.Forms.Label();
             this.SuspendLayout();
             // 
             // label1
@@ -84,7 +87,7 @@
             // 
             this.label2.AutoSize = true;
             this.label2.Font = new System.Drawing.Font("Arial", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
-            this.label2.Location = new System.Drawing.Point(674, 124);
+            this.label2.Location = new System.Drawing.Point(673, 161);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(100, 22);
             this.label2.TabIndex = 3;
@@ -94,7 +97,7 @@
             // 
             this.lll.AutoSize = true;
             this.lll.Font = new System.Drawing.Font("Arial", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
-            this.lll.Location = new System.Drawing.Point(668, 79);
+            this.lll.Location = new System.Drawing.Point(667, 116);
             this.lll.Name = "lll";
             this.lll.Size = new System.Drawing.Size(106, 22);
             this.lll.TabIndex = 5;
@@ -202,10 +205,11 @@
             this.cboBlank.Items.AddRange(new object[] {
             "לא",
             "בין קובץ לקובץ",
-            "בין תיקיה לתיקיה"});
-            this.cboBlank.Location = new System.Drawing.Point(412, 259);
+            "בין תיקיה לתיקיה",
+            "גם בין קבצים וגם בין תיקיות"});
+            this.cboBlank.Location = new System.Drawing.Point(373, 259);
             this.cboBlank.Name = "cboBlank";
-            this.cboBlank.Size = new System.Drawing.Size(116, 21);
+            this.cboBlank.Size = new System.Drawing.Size(188, 21);
             this.cboBlank.TabIndex = 18;
             this.cboBlank.SelectedIndexChanged += new System.EventHandler(this.cboBlank_SelectedIndexChanged);
             // 
@@ -222,7 +226,7 @@
             // cboPrinter
             // 
             this.cboPrinter.FormattingEnabled = true;
-            this.cboPrinter.Location = new System.Drawing.Point(373, 83);
+            this.cboPrinter.Location = new System.Drawing.Point(372, 120);
             this.cboPrinter.Name = "cboPrinter";
             this.cboPrinter.Size = new System.Drawing.Size(246, 21);
             this.cboPrinter.TabIndex = 20;
@@ -231,7 +235,7 @@
             // cboFiles
             // 
             this.cboFiles.FormattingEnabled = true;
-            this.cboFiles.Location = new System.Drawing.Point(373, 125);
+            this.cboFiles.Location = new System.Drawing.Point(372, 162);
             this.cboFiles.Name = "cboFiles";
             this.cboFiles.Size = new System.Drawing.Size(246, 21);
             this.cboFiles.TabIndex = 24;
@@ -240,7 +244,7 @@
             // cboSep
             // 
             this.cboSep.FormattingEnabled = true;
-            this.cboSep.Location = new System.Drawing.Point(373, 174);
+            this.cboSep.Location = new System.Drawing.Point(372, 211);
             this.cboSep.Name = "cboSep";
             this.cboSep.Size = new System.Drawing.Size(246, 21);
             this.cboSep.TabIndex = 23;
@@ -250,17 +254,50 @@
             // 
             this.label6.AutoSize = true;
             this.label6.Font = new System.Drawing.Font("Arial", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
-            this.label6.Location = new System.Drawing.Point(658, 174);
+            this.label6.Location = new System.Drawing.Point(657, 211);
             this.label6.Name = "label6";
             this.label6.Size = new System.Drawing.Size(116, 22);
             this.label6.TabIndex = 25;
             this.label6.Text = "מגש מפרידים";
+            // 
+            // bArchiveBrowse
+            // 
+            this.bArchiveBrowse.Location = new System.Drawing.Point(595, 62);
+            this.bArchiveBrowse.Name = "bArchiveBrowse";
+            this.bArchiveBrowse.Size = new System.Drawing.Size(75, 23);
+            this.bArchiveBrowse.TabIndex = 28;
+            this.bArchiveBrowse.Text = "בחר תקייה";
+            this.bArchiveBrowse.UseVisualStyleBackColor = true;
+            this.bArchiveBrowse.Click += new System.EventHandler(this.bArchiveBrowse_Click);
+            // 
+            // txtArchive
+            // 
+            this.txtArchive.Font = new System.Drawing.Font("Microsoft Sans Serif", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
+            this.txtArchive.Location = new System.Drawing.Point(64, 64);
+            this.txtArchive.Name = "txtArchive";
+            this.txtArchive.ReadOnly = true;
+            this.txtArchive.RightToLeft = System.Windows.Forms.RightToLeft.No;
+            this.txtArchive.Size = new System.Drawing.Size(525, 21);
+            this.txtArchive.TabIndex = 27;
+            // 
+            // label3
+            // 
+            this.label3.AutoSize = true;
+            this.label3.Font = new System.Drawing.Font("Arial", 14F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(177)));
+            this.label3.Location = new System.Drawing.Point(707, 60);
+            this.label3.Name = "label3";
+            this.label3.Size = new System.Drawing.Size(107, 22);
+            this.label3.TabIndex = 26;
+            this.label3.Text = "תקיית ארכיון";
             // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(813, 626);
+            this.Controls.Add(this.bArchiveBrowse);
+            this.Controls.Add(this.txtArchive);
+            this.Controls.Add(this.label3);
             this.Controls.Add(this.label6);
             this.Controls.Add(this.cboFiles);
             this.Controls.Add(this.cboSep);
@@ -310,6 +347,9 @@
         private System.Windows.Forms.ComboBox cboFiles;
         private System.Windows.Forms.ComboBox cboSep;
         private System.Windows.Forms.Label label6;
+        private System.Windows.Forms.Button bArchiveBrowse;
+        private System.Windows.Forms.TextBox txtArchive;
+        private System.Windows.Forms.Label label3;
     }
 }
 

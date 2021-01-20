@@ -56,6 +56,10 @@ namespace AutomatedPrinting
                 txtDir.Text = Properties.Settings.Default.Folder;
                 folder = Properties.Settings.Default.Folder;
             }
+            if (!string.IsNullOrEmpty(Properties.Settings.Default.Archive))
+            {
+                txtArchive.Text = Properties.Settings.Default.Archive;
+            }
 
             chkSub.Checked = Properties.Settings.Default.SubDir;
             chkArchive.Checked = Properties.Settings.Default.CreateArchive;
@@ -136,7 +140,7 @@ namespace AutomatedPrinting
 
                 PdfSolidBrush brush = new PdfSolidBrush(Color.Blue);
                 PdfStringFormat centerAlignment = new PdfStringFormat(PdfTextAlignment.Center, PdfVerticalAlignment.Middle);
-                page.Canvas.DrawString(fileName, font, brush, page.Canvas.ClientSize.Width / 2, 40, centerAlignment);
+                page.Canvas.DrawString(fileName, font, brush, page.Canvas.ClientSize.Width / 2, page.Canvas.ClientSize.Height / 2, centerAlignment);
 
             }
             return doc;
@@ -214,81 +218,99 @@ namespace AutomatedPrinting
             SimpleLog.SetLogFile(".\\Log", "Log_");
 
 
-            txtDetails.Text = string.Empty;
-            progressBar1.Value = 0;
-
-            if (PrintBlankMode == 2)
+            try
             {
-                startDirs();
-                return;
-            }
+                txtDetails.Text = string.Empty;
+                progressBar1.Value = 0;
 
-            int counter = 0;
-            var search = chkSub.Checked ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-            string[] files = Directory.GetFiles(folder, "*.*", search);
-            int filesLen = files.Length;
-            Array.Sort(files, StringComparer.InvariantCulture);
-            lblPR.Text = @"0 / " + filesLen;
-            foreach (string fileName in files)
-            {
-                if (PrintBlankMode > 0)
+                if (PrintBlankMode == 2 || PrintBlankMode == 3)
                 {
-                    SimpleLog.Info("Print Blank.. - " + fileName);
-                    txtDetails.Text += @"printing blank : " + fileName + Environment.NewLine;
-                    txtDetails.SelectionStart = txtDetails.Text.Length;
-                    txtDetails.ScrollToCaret();
-                    Application.DoEvents();
-                    PrintBlank(fileName);
-                }
-                
-                txtDetails.Text += @"printing file : " + fileName + Environment.NewLine;
-                counter++;
-                progressBar1.Value = (counter / filesLen) * 100;
-                lblPR.Text = counter + @" / " + filesLen;
-                txtDetails.SelectionStart = txtDetails.Text.Length;
-                txtDetails.ScrollToCaret();
-                Application.DoEvents();
-                printFile(fileName);
-            }
-            archive(files);
-        }
-        private void startDirs()
-        {
-            var search = chkSub.Checked ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-            string[] files = Directory.GetFiles(folder, "*.*", search);
-            int filesLen = files.Length;
-
-            lblPR.Text = @"0 / " + filesLen;
-            int counter = 0;
-            string[] dirs = Directory.GetDirectories(folder);
-            foreach(var dir in dirs)
-            {
-                SimpleLog.Info("Print Blank.. - " + new DirectoryInfo(dir).Name);
-                txtDetails.Text += @"printing blank : " + new DirectoryInfo(dir).Name + Environment.NewLine;
-                txtDetails.SelectionStart = txtDetails.Text.Length;
-                txtDetails.ScrollToCaret();
-                Application.DoEvents();
-                PrintBlank(new DirectoryInfo(dir).Name);
-                SimpleLog.Info("After PrintBlank..");
-                while (PrintBlankObj)
-                {
-                    Thread.Sleep(500);
+                    startDirs();
+                    return;
                 }
 
-                string[] curfiles = Directory.GetFiles(dir, "*.*", search);
-                Array.Sort(curfiles, StringComparer.InvariantCulture);
-                foreach (string fileName in curfiles)
+                int counter = 0;
+                var search = chkSub.Checked ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+                string[] files = Directory.GetFiles(folder, "*.*", search);
+                int filesLen = files.Length;
+                Array.Sort(files, StringComparer.InvariantCulture);
+                lblPR.Text = @"0 / " + filesLen;
+                foreach (string fileName in files)
                 {
+                    if (PrintBlankMode > 0)
+                    {
+                        SimpleLog.Info("Print Blank.. - " + fileName);
+                        txtDetails.Text += @"printing blank : " + fileName + Environment.NewLine;
+                        txtDetails.SelectionStart = txtDetails.Text.Length;
+                        txtDetails.ScrollToCaret();
+                        Application.DoEvents();
+                        PrintBlank(Path.GetFileNameWithoutExtension(fileName));
+                    }
+
                     txtDetails.Text += @"printing file : " + fileName + Environment.NewLine;
                     counter++;
-                    progressBar1.Value = filesLen == 0 ? 0: (counter / filesLen) * 100;
+                    progressBar1.Value = (counter / filesLen) * 100;
                     lblPR.Text = counter + @" / " + filesLen;
                     txtDetails.SelectionStart = txtDetails.Text.Length;
                     txtDetails.ScrollToCaret();
                     Application.DoEvents();
                     printFile(fileName);
                 }
-                archive(curfiles);
+                archive(files);
+                MessageBox.Show("הפעולה הסתיימה בהצלחה");
+            }
+            catch (Exception ex)
+            {
+                SimpleLog.Log(ex);
+                MessageBox.Show("הפעולה נכשלה");
+            }
+        }
+        private void startDirs()
+        {
+            try
+            {
+                var search = chkSub.Checked ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+                string[] files = Directory.GetFiles(folder, "*.*", search);
+                int filesLen = files.Length;
+
+                lblPR.Text = @"0 / " + filesLen;
+                int counter = 0;
+                string[] dirs = Directory.GetDirectories(folder);
+                foreach (var dir in dirs)
+                {
+                    SimpleLog.Info("Print Blank.. - " + new DirectoryInfo(dir).Name);
+                    txtDetails.Text += @"printing blank : " + new DirectoryInfo(dir).Name + Environment.NewLine;
+                    txtDetails.SelectionStart = txtDetails.Text.Length;
+                    txtDetails.ScrollToCaret();
+                    Application.DoEvents();
+                    PrintBlank(new DirectoryInfo(dir).Name);
+                    SimpleLog.Info("After PrintBlank..");
+                    while (PrintBlankObj)
+                    {
+                        Thread.Sleep(500);
+                    }
+
+                    string[] curfiles = Directory.GetFiles(dir, "*.*", search);
+                    Array.Sort(curfiles, StringComparer.InvariantCulture);
+                    foreach (string fileName in curfiles)
+                    {
+                        txtDetails.Text += @"printing file : " + fileName + Environment.NewLine;
+                        counter++;
+                        progressBar1.Value = filesLen == 0 ? 0 : (counter / filesLen) * 100;
+                        lblPR.Text = counter + @" / " + filesLen;
+                        txtDetails.SelectionStart = txtDetails.Text.Length;
+                        txtDetails.ScrollToCaret();
+                        Application.DoEvents();
+                        printFile(fileName);
+                    }
+                    archive(curfiles);
+                }
+                MessageBox.Show("הפעולה הסתיימה בהצלחה");
+            }
+            catch (Exception ex)
+            {
+                SimpleLog.Log(ex);
+                MessageBox.Show("הפעולה נכשלה");
             }
         }
         private void archive(string[] files)
@@ -299,7 +321,7 @@ namespace AutomatedPrinting
                 var dt = DateTime.Now.ToString("dd.MM.yy.HH.mm");
                 txtDetails.Text += @"Moving all file into archive folder - " + dt + Environment.NewLine;
                 Application.DoEvents();
-                var path = Path.Combine(folder, dt);
+                var path = Path.Combine(string.IsNullOrEmpty(txtArchive.Text) ? folder : txtArchive.Text, dt);
                 if (!Directory.Exists(path))
                 {
                     Directory.CreateDirectory(path);
@@ -339,10 +361,10 @@ namespace AutomatedPrinting
                 try
                 {
                     SimpleLog.Info("Starting process..");
-                    if (PrintBlankMode == 1)
+                    if (PrintBlankMode == 1 || PrintBlankMode == 3)
                     {
                         SimpleLog.Info("Print Blank..");
-                        PrintBlank(Path.GetFileName(fileName));
+                        PrintBlank(Path.GetFileNameWithoutExtension(fileName));
                         SimpleLog.Info("After PrintBlank..");
                         while (PrintBlankObj)
                         {
@@ -376,9 +398,9 @@ namespace AutomatedPrinting
             {
                 try
                 {
-                    if (PrintBlankMode < 2)
+                    if (PrintBlankMode == 1 ||  PrintBlankMode == 3)
                     {
-                        PrintBlank(Path.GetFileName(fileName));
+                        PrintBlank(Path.GetFileNameWithoutExtension(fileName));
                         while (PrintBlankObj)
                         {
                             Thread.Sleep(500);
@@ -407,9 +429,9 @@ namespace AutomatedPrinting
             {
                 try
                 {
-                    if (PrintBlankMode < 2)
+                    if (PrintBlankMode == 1 || PrintBlankMode == 3)
                     {
-                        PrintBlank(Path.GetFileName(fileName));
+                        PrintBlank(Path.GetFileNameWithoutExtension(fileName));
                         while (PrintBlankObj)
                         {
                             Thread.Sleep(500);
@@ -433,9 +455,9 @@ namespace AutomatedPrinting
             {
                 try
                 {
-                    if (PrintBlankMode < 2)
+                    if (PrintBlankMode == 1 || PrintBlankMode == 3)
                     {
-                        PrintBlank(Path.GetFileName(fileName));
+                        PrintBlank(Path.GetFileNameWithoutExtension(fileName));
                         Thread.Sleep(1000);
                        
                         Thread.Sleep(1000);
@@ -756,11 +778,18 @@ namespace AutomatedPrinting
                 Properties.Settings.Default.PrinterMain = printerName;
                 Properties.Settings.Default.Save();
                 PaperSource pkSource;
+                trays.Clear();
                 for (int i = 0; i < printDoc.PrinterSettings.PaperSources.Count; i++)
                 {
                     pkSource = printDoc.PrinterSettings.PaperSources[i];
-                    cboFiles.Items.Add(pkSource.SourceName);
-                    cboSep.Items.Add(pkSource.SourceName);
+                    if (!cboFiles.Items.Contains(pkSource.SourceName))
+                    {
+                        cboFiles.Items.Add(pkSource.SourceName);
+                    }
+                    if (!cboSep.Items.Contains(pkSource.SourceName))
+                    {
+                        cboSep.Items.Add(pkSource.SourceName);
+                    }
                     trays.Add(pkSource.SourceName, pkSource);
                     if (!string.IsNullOrEmpty(Properties.Settings.Default.TrayBlank) && pkSource.SourceName == Properties.Settings.Default.TrayBlank)
                     {
@@ -798,6 +827,24 @@ namespace AutomatedPrinting
             var tray = cboFiles.SelectedItem.ToString();
             Properties.Settings.Default.TrayFiles = tray;
             Properties.Settings.Default.Save();
+        }
+
+        private void bArchiveBrowse_Click(object sender, EventArgs e)
+        {
+            using (FolderBrowserDialog dialog = new FolderBrowserDialog())
+            {
+                dialog.Description = @"בחר תקייה של הארכיון.";
+                dialog.ShowNewFolderButton = false;
+                dialog.RootFolder = Environment.SpecialFolder.MyComputer;
+                dialog.SelectedPath = string.IsNullOrEmpty(OpenFolder) ? folder : OpenFolder;
+                if (dialog.ShowDialog() == DialogResult.OK)
+                {
+                    folder = dialog.SelectedPath;
+                    txtArchive.Text = folder;
+                    Properties.Settings.Default.Archive = folder;
+                    Properties.Settings.Default.Save();
+                }
+            }
         }
     }
 }
