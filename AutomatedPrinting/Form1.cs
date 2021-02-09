@@ -5,7 +5,9 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Drawing.Printing;
+using System.Drawing.Text;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
@@ -136,10 +138,13 @@ namespace AutomatedPrinting
             if (cboPrintName.SelectedIndex == 0)
             {
                 var page = doc.Pages[0];
-                PdfFont font = new PdfFont(PdfFontFamily.Helvetica, 30f);
+                //PdfFont font = new PdfFont(PdfFprivateFontCollectionontFamily.Helvetica, 18f;
+                PrivateFontCollection privateFontCollection = new PrivateFontCollection();
+                privateFontCollection.AddFontFile(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), @"Alef-Regular.ttf"));
+                PdfTrueTypeFont font = new PdfTrueTypeFont(new Font(privateFontCollection.Families[0], 18f, FontStyle.Bold), true);
 
                 PdfSolidBrush brush = new PdfSolidBrush(Color.Blue);
-                PdfStringFormat centerAlignment = new PdfStringFormat(PdfTextAlignment.Center, PdfVerticalAlignment.Middle);
+                PdfStringFormat centerAlignment = new PdfStringFormat(PdfTextAlignment.Center, PdfVerticalAlignment.Middle) { RightToLeft = true };
                 page.Canvas.DrawString(fileName, font, brush, page.Canvas.ClientSize.Width / 2, page.Canvas.ClientSize.Height / 2, centerAlignment);
 
             }
