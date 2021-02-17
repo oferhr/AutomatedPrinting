@@ -15,6 +15,7 @@ using SimpleLogger;
 using Spire.Pdf;
 using Spire.Pdf.Graphics;
 using Spire.Pdf.Print;
+using oApp = Microsoft.Office.Interop.Excel._Application;
 
 namespace AutomatedPrinting
 {
@@ -31,6 +32,7 @@ namespace AutomatedPrinting
         private static bool PrintImageObj;
         private Image printImg;
         private static string OpenFolder;
+        private static string ExcelPersonalFileLocation;
         private int pages;
         private static bool fPrintBlank = true;
         private Dictionary<string, PaperSource> trays = new Dictionary<string, PaperSource>();
@@ -38,7 +40,7 @@ namespace AutomatedPrinting
         {
             InitializeComponent();
 
-
+            ExcelPersonalFileLocation = ConfigurationManager.AppSettings["ExcelPersonalFileLocation"];
             OpenFolder = ConfigurationManager.AppSettings ["OpenFolder"];
             if (!string.IsNullOrEmpty(Properties.Settings.Default.PrinterMain))
             {
@@ -358,7 +360,7 @@ namespace AutomatedPrinting
 
         private void printFile(string fileName)
         {
-            var ext = fileName.ToLower().Split('.')[1];
+            var ext = Path.GetExtension(fileName).Split('.')[1];
 
             if (ext == "pdf")
             {
@@ -429,6 +431,42 @@ namespace AutomatedPrinting
                     Thread.Sleep(1000);
                 }
 
+            }
+            else if (ext == "xls" || ext == "xlsx" || ext == "csv" || ext == "xlsm")
+            {
+                Microsoft.Office.Interop.Excel.Application ExcelObj = null;
+                Microsoft.Office.Interop.Excel.Workbooks books = null;
+                Microsoft.Office.Interop.Excel.Workbook sheet = null;
+                try
+                {
+                    
+                    ExcelObj = new Microsoft.Office.Interop.Excel.Application();
+                    ExcelObj.Visible = false;
+                    books = ExcelObj.Workbooks;
+                    sheet = books.Open(fileName);
+                    var path = $"'{ExcelPersonalFileLocation}'!Macro1";
+                    ExcelObj.Run(path);
+                    sheet.Save();
+                }
+                catch(Exception ex)
+                {
+                    SimpleLog.Error("Run Excel macro failed");
+                    SimpleLog.Log(ex);
+                }
+                finally
+                {
+
+                    Marshal.ReleaseComObject(books); 
+                    Marshal.ReleaseComObject(sheet);
+                   
+                   
+                    if (ExcelObj != null)
+                    {
+                        ExcelObj.Quit();
+                    }
+                    Marshal.ReleaseComObject(ExcelObj);
+                    ExcelObj = null;
+                }
             }
             else if (ext == "doc" || ext == "docx")
             {
@@ -851,5 +889,6 @@ namespace AutomatedPrinting
                 }
             }
         }
+       
     }
 }
