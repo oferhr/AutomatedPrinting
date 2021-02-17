@@ -143,7 +143,7 @@ namespace AutomatedPrinting
                 //PdfFont font = new PdfFont(PdfFprivateFontCollectionontFamily.Helvetica, 18f;
                 PrivateFontCollection privateFontCollection = new PrivateFontCollection();
                 privateFontCollection.AddFontFile(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), @"Alef-Regular.ttf"));
-                PdfTrueTypeFont font = new PdfTrueTypeFont(new Font(privateFontCollection.Families[0], 18f, FontStyle.Bold), true);
+                PdfTrueTypeFont font = new PdfTrueTypeFont(new Font(privateFontCollection.Families[0], 30f, FontStyle.Bold), true);
 
                 PdfSolidBrush brush = new PdfSolidBrush(Color.Blue);
                 PdfStringFormat centerAlignment = new PdfStringFormat(PdfTextAlignment.Center, PdfVerticalAlignment.Middle) { RightToLeft = true };
@@ -242,9 +242,10 @@ namespace AutomatedPrinting
                 int filesLen = files.Length;
                 Array.Sort(files, StringComparer.InvariantCulture);
                 lblPR.Text = @"0 / " + filesLen;
+                int index = 0;
                 foreach (string fileName in files)
                 {
-                    if (PrintBlankMode > 0)
+                    if (index == 0 && PrintBlankMode > 0)
                     {
                         SimpleLog.Info("Print Blank.. - " + fileName);
                         txtDetails.Text += @"printing blank : " + fileName + Environment.NewLine;
@@ -252,6 +253,7 @@ namespace AutomatedPrinting
                         txtDetails.ScrollToCaret();
                         Application.DoEvents();
                         PrintBlank(Path.GetFileNameWithoutExtension(fileName));
+                        index++;
                     }
 
                     txtDetails.Text += @"printing file : " + fileName + Environment.NewLine;
@@ -360,7 +362,7 @@ namespace AutomatedPrinting
 
         private void printFile(string fileName)
         {
-            var ext = Path.GetExtension(fileName).Split('.')[1];
+            var ext = Path.GetExtension(fileName).Split('.')[1].ToLower();
 
             if (ext == "pdf")
             {
