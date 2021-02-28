@@ -221,7 +221,7 @@ namespace AutomatedPrinting
                 MessageBox.Show(@"תקיית קבצים להדפסה לא נבחרה");
                 return;
             }
-
+            bStart.Enabled = false;
             SimpleLog.SetLogFile(".\\Log", "Log_");
 
 
@@ -267,6 +267,7 @@ namespace AutomatedPrinting
                 }
                 archive(files);
                 MessageBox.Show("הפעולה הסתיימה בהצלחה");
+                bStart.Enabled = true;
             }
             catch (Exception ex)
             {
