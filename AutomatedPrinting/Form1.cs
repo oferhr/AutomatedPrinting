@@ -69,25 +69,33 @@ namespace AutomatedPrinting
             chkArchive.Checked = Properties.Settings.Default.CreateArchive;
             cboPrintName.SelectedIndex = Properties.Settings.Default.PrintName ? 0 : 1;
             cboBlank.SelectedIndex = Properties.Settings.Default.PrintBlank;
-            
+
             //chkSub.CheckedChanged += (o, args) =>
             //{
             //    Properties.Settings.Default.SubDir = chkSub.Checked;
             //    Properties.Settings.Default.Save ();
             //};
             //cbo
-            var printers = GetAllPrinterList();
-            cboPrinter.Items.AddRange(printers.ToArray());
-            int counterMain = 0;
-            int counter = 0;
-            foreach (var printer in PrinterSettings.InstalledPrinters)
+            try
             {
-                if (printer.ToString() == PrinterMain)
-                    counterMain = counter;
-                
-                counter++;
+                var printers = GetAllPrinterList();
+                cboPrinter.Items.AddRange(printers.ToArray());
+                int counterMain = 0;
+                int counter = 0;
+                foreach (var printer in PrinterSettings.InstalledPrinters)
+                {
+                    if (printer.ToString() == PrinterMain)
+                        counterMain = counter;
+
+                    counter++;
+                }
+                cboPrinter.SelectedIndex = counterMain;
             }
-            cboPrinter.SelectedIndex = counterMain;
+            catch(Exception ex)
+            {
+                SimpleLog.Log(ex);
+                MessageBox.Show("נכשל בעדכון המדפסות ");
+            }
             
         }
 
