@@ -15,7 +15,6 @@ using SimpleLogger;
 using Spire.Pdf;
 using Spire.Pdf.Graphics;
 using Spire.Pdf.Print;
-using oApp = Microsoft.Office.Interop.Excel._Application;
 
 namespace AutomatedPrinting
 {
@@ -93,6 +92,8 @@ namespace AutomatedPrinting
             }
             catch(Exception ex)
             {
+                Properties.Settings.Default.PrinterMain = null;
+                Properties.Settings.Default.Save();
                 SimpleLog.Log(ex);
                 MessageBox.Show("נכשל בעדכון המדפסות ");
             }
