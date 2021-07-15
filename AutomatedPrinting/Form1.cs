@@ -845,7 +845,11 @@ namespace AutomatedPrinting
                     {
                         cboSep.Items.Add(pkSource.SourceName);
                     }
-                    trays.Add(pkSource.SourceName, pkSource);
+                    if (!trays.ContainsKey(pkSource.SourceName))
+                    {
+                        trays.Add(pkSource.SourceName, pkSource);
+                    }
+                    
                     if (!string.IsNullOrEmpty(Properties.Settings.Default.TrayBlank) && pkSource.SourceName == Properties.Settings.Default.TrayBlank)
                     {
                         counterBlank = i;
