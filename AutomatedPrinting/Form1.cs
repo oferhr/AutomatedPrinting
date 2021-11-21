@@ -32,6 +32,7 @@ namespace AutomatedPrinting
         private Image printImg;
         private static string OpenFolder;
         private static string ExcelPersonalFileLocation;
+        private static string MacroName;
         private int pages;
         private static bool fPrintBlank = true;
         private Dictionary<string, PaperSource> trays = new Dictionary<string, PaperSource>();
@@ -40,6 +41,7 @@ namespace AutomatedPrinting
             InitializeComponent();
 
             ExcelPersonalFileLocation = ConfigurationManager.AppSettings["ExcelPersonalFileLocation"];
+            MacroName = ConfigurationManager.AppSettings["MacroName"];
             OpenFolder = ConfigurationManager.AppSettings ["OpenFolder"];
             if (!string.IsNullOrEmpty(Properties.Settings.Default.PrinterMain))
             {
@@ -453,12 +455,13 @@ namespace AutomatedPrinting
                 {
                     
                     ExcelObj = new Microsoft.Office.Interop.Excel.Application();
-                    ExcelObj.Visible = false;
+                    ExcelObj.Visible = true;
                     books = ExcelObj.Workbooks;
                     sheet = books.Open(fileName);
-                    var path = $"'{ExcelPersonalFileLocation}'!Macro1";
+                    var path = $"'{ExcelPersonalFileLocation}'!{MacroName}";
                     ExcelObj.Run(path);
                     sheet.Save();
+                    SimpleLog.Info("Run Excel macro Succeeded");
                 }
                 catch(Exception ex)
                 {
@@ -468,16 +471,16 @@ namespace AutomatedPrinting
                 finally
                 {
 
-                    Marshal.ReleaseComObject(books); 
-                    Marshal.ReleaseComObject(sheet);
+                    //Marshal.ReleaseComObject(books); 
+                    //Marshal.ReleaseComObject(sheet);
                    
                    
-                    if (ExcelObj != null)
-                    {
-                        ExcelObj.Quit();
-                    }
-                    Marshal.ReleaseComObject(ExcelObj);
-                    ExcelObj = null;
+                    //if (ExcelObj != null)
+                    //{
+                    //    ExcelObj.Quit();
+                    //}
+                    //Marshal.ReleaseComObject(ExcelObj);
+                    //ExcelObj = null;
                 }
             }
             else if (ext == "doc" || ext == "docx")
