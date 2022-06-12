@@ -24,6 +24,7 @@ namespace AutomatedPrinting
         // private string currentFileName;
         private int PrintBlankMode;
         private static string PrinterMain;
+        private static string PrinterTif = "Microsoft Office Document Image Writer";
         private static string TrayFiles;
         private static string TrayBlank;
         private static bool PrintBlankObj;
@@ -415,7 +416,7 @@ namespace AutomatedPrinting
                 }
 
             }
-            else if (ext == "tif" || ext == "tiff" || ext == "jpeg" || ext == "jpg")
+            else if (ext == "jpeg" || ext == "jpg")
             {
                 try
                 {
@@ -428,7 +429,7 @@ namespace AutomatedPrinting
                         }
                         Thread.Sleep(1000);
                     }
-                    PrintImage(fileName);
+                    PrintImage(fileName, false);
                     while (PrintImageObj)
                     {
                         Thread.Sleep(500);
@@ -437,7 +438,7 @@ namespace AutomatedPrinting
                 }
                 catch (Exception ex)
                 {
-                    SimpleLog.Error("Print image failed");
+                    SimpleLog.Error("Print jpg image failed");
                     SimpleLog.Log(ex);
                 }
                 finally
@@ -445,6 +446,36 @@ namespace AutomatedPrinting
                     Thread.Sleep(1000);
                 }
 
+            }
+            else if(ext == "tif" || ext == "tiff")
+            {
+                try
+                {
+                    if (PrintBlankMode == 1 || PrintBlankMode == 3)
+                    {
+                        PrintBlank(Path.GetFileNameWithoutExtension(fileName));
+                        while (PrintBlankObj)
+                        {
+                            Thread.Sleep(500);
+                        }
+                        Thread.Sleep(1000);
+                    }
+                    PrintImage(fileName, true);
+                    while (PrintImageObj)
+                    {
+                        Thread.Sleep(500);
+                    }
+
+                }
+                catch (Exception ex)
+                {
+                    SimpleLog.Error("Print jpg image failed");
+                    SimpleLog.Log(ex);
+                }
+                finally
+                {
+                    Thread.Sleep(1000);
+                }
             }
             else if (ext == "xls" || ext == "xlsx" || ext == "csv" || ext == "xlsm")
             {
@@ -455,6 +486,8 @@ namespace AutomatedPrinting
                 {
                     
                     ExcelObj = new Microsoft.Office.Interop.Excel.Application();
+
+                   //ExcelObj.SaveISO8601Dates = true;
                     ExcelObj.Visible = true;
                     books = ExcelObj.Workbooks;
                     sheet = books.Open(fileName);
@@ -595,7 +628,7 @@ namespace AutomatedPrinting
             }
         }
 
-        private void PrintImage(string fileName)
+        private void PrintImage(string fileName, bool isTif)
         {
             printImg = Image.FromFile(fileName);
             var h = printImg.Height;
@@ -609,7 +642,7 @@ namespace AutomatedPrinting
                     MessageBox.Show(@"Printer settings are invalid");
                     return;
                 }
-                printDoc.PrinterSettings.PrinterName = PrinterMain;
+                printDoc.PrinterSettings.PrinterName = isTif ? PrinterTif : PrinterMain;
                 printDoc.PrintPage += TiffPrintPage;
                 printDoc.DefaultPageSettings.Landscape = w > h;
                 printDoc.EndPrint += PrintTiffFileEndded;
