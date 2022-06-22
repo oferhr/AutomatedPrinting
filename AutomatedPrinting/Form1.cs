@@ -479,21 +479,21 @@ namespace AutomatedPrinting
             }
             else if (ext == "xls" || ext == "xlsx" || ext == "csv" || ext == "xlsm")
             {
-                Microsoft.Office.Interop.Excel.Application ExcelObj = null;
-                Microsoft.Office.Interop.Excel.Workbooks books = null;
-                Microsoft.Office.Interop.Excel.Workbook sheet = null;
+                Microsoft.Office.Interop.Excel.Application xlApp = null;
+                Microsoft.Office.Interop.Excel.Workbooks xlWorkbook = null;
+                Microsoft.Office.Interop.Excel.Workbook xlWorksheet = null;
                 try
                 {
-                    
-                    ExcelObj = new Microsoft.Office.Interop.Excel.Application();
 
-                   //ExcelObj.SaveISO8601Dates = true;
-                    ExcelObj.Visible = true;
-                    books = ExcelObj.Workbooks;
-                    sheet = books.Open(fileName);
+                    xlApp = new Microsoft.Office.Interop.Excel.Application();
+
+                    //ExcelObj.SaveISO8601Dates = true;
+                    xlApp.Visible = true;
+                    xlWorkbook = xlApp.Workbooks;
+                    xlWorksheet = xlWorkbook.Open(fileName);
                     var path = $"'{ExcelPersonalFileLocation}'!{MacroName}";
-                    ExcelObj.Run(path);
-                    sheet.Save();
+                    xlApp.Run(path);
+                    xlWorksheet.Save();
                     SimpleLog.Info("Run Excel macro Succeeded");
                 }
                 catch(Exception ex)
@@ -504,16 +504,25 @@ namespace AutomatedPrinting
                 finally
                 {
 
-                    //Marshal.ReleaseComObject(books); 
-                    //Marshal.ReleaseComObject(sheet);
-                   
-                   
-                    //if (ExcelObj != null)
-                    //{
-                    //    ExcelObj.Quit();
-                    //}
-                    //Marshal.ReleaseComObject(ExcelObj);
-                    //ExcelObj = null;
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+
+                    if (xlWorksheet != null)
+                    {
+                        Marshal.ReleaseComObject(xlWorksheet);
+                    }
+                    //close and release
+                    if (xlWorkbook != null)
+                    {
+                        Marshal.ReleaseComObject(xlWorkbook);
+                    }
+
+                    if (xlApp != null)
+                    {
+                        //quit and release
+
+                        Marshal.ReleaseComObject(xlApp);
+                    }
                 }
             }
             else if (ext == "doc" || ext == "docx")
@@ -602,7 +611,11 @@ namespace AutomatedPrinting
             oWordDoc.Close ( ref oFalse, ref oNull, ref oNull );
             oWordDoc = null;
             oWordApp.Quit ( ref oFalse, ref oNull, ref oNull );
-            Marshal.ReleaseComObject ( oWordApp );
+            if(oWordApp != null)
+            {
+                Marshal.ReleaseComObject(oWordApp);
+            }
+            
             oWordApp = null;
             SimpleLog.Info ( "Word closed.." );
         }
