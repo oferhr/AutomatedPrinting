@@ -30,6 +30,7 @@ namespace AutomatedPrinting
         private static bool PrintBlankObj;
         private static bool PrintPdfObj;
         private static bool PrintImageObj;
+        private bool printCancelled;
         private Image printImg;
         private static string OpenFolder;
         private static string ExcelPersonalFileLocation;
@@ -125,6 +126,7 @@ namespace AutomatedPrinting
             }
             catch (Exception ex)
             {
+                PrintBlankObj = false;
                 SimpleLog.Log(ex);
             }
             //using (PrintDocument printDoc = new PrintDocument())
@@ -375,7 +377,33 @@ namespace AutomatedPrinting
 
         private void printFile(string fileName)
         {
-            var ext = Path.GetExtension(fileName).Split('.')[1].ToLower();
+            try
+            {
+                printCancelled = false;
+                PrintDocumentFile(fileName);
+                if (printCancelled)
+                    throw new OperationCanceledException("Printing cancelled");
+            }
+            catch (Exception ex)
+            {
+                SimpleLog.Error("Print failed: " + fileName);
+                SimpleLog.Log(ex);
+                try
+                {
+                    File.AppendAllText(Path.Combine(SimpleLog.LogDir, "NOT-PRINTED.log"),
+                        Path.GetFullPath(fileName) + Environment.NewLine);
+                }
+                catch (Exception logError)
+                {
+                    SimpleLog.Log(logError);
+                    txtDetails.AppendText("Could not write NOT-PRINTED.log: " + fileName + Environment.NewLine);
+                }
+            }
+        }
+
+        private void PrintDocumentFile(string fileName)
+        {
+            var ext = Path.GetExtension(fileName).TrimStart('.').ToLowerInvariant();
 
             if (ext == "pdf")
             {
@@ -395,7 +423,8 @@ namespace AutomatedPrinting
                     }
                     
                     SimpleLog.Info("Print PDF..");
-                    PrintPdf(fileName);
+                    if (!PrintPdf(fileName))
+                        throw new InvalidOperationException("Print PDF failed");
                     Thread.Sleep(1000);
                     SimpleLog.Info("After PrintPdf..");
                     while (PrintPdfObj)
@@ -404,11 +433,6 @@ namespace AutomatedPrinting
                     }
                     SimpleLog.Info("Ending process..");
 
-                }
-                catch (Exception ex)
-                {
-                    SimpleLog.Error("Print PDF failed");
-                    SimpleLog.Log(ex);
                 }
                 finally
                 {
@@ -436,11 +460,6 @@ namespace AutomatedPrinting
                     }
 
                 }
-                catch (Exception ex)
-                {
-                    SimpleLog.Error("Print jpg image failed");
-                    SimpleLog.Log(ex);
-                }
                 finally
                 {
                     Thread.Sleep(1000);
@@ -467,11 +486,6 @@ namespace AutomatedPrinting
                     }
 
                 }
-                catch (Exception ex)
-                {
-                    SimpleLog.Error("Print jpg image failed");
-                    SimpleLog.Log(ex);
-                }
                 finally
                 {
                     Thread.Sleep(1000);
@@ -495,11 +509,6 @@ namespace AutomatedPrinting
                     xlApp.Run(path);
                     xlWorksheet.Save();
                     SimpleLog.Info("Run Excel macro Succeeded");
-                }
-                catch(Exception ex)
-                {
-                    SimpleLog.Error("Run Excel macro failed");
-                    SimpleLog.Log(ex);
                 }
                 finally
                 {
@@ -540,11 +549,6 @@ namespace AutomatedPrinting
                     }
                     PrintWord(fileName);
                 }
-                catch (Exception ex)
-                {
-                    SimpleLog.Error("Print word failed");
-                    SimpleLog.Log(ex);
-                }
                 finally
                 {
                     Thread.Sleep(1000);
@@ -568,11 +572,6 @@ namespace AutomatedPrinting
                         }
                     }
                     PrintFile(fileName);
-                }
-                catch (Exception ex)
-                {
-                    SimpleLog.Error("Print other failed");
-                    SimpleLog.Log(ex);
                 }
                 finally
                 {
@@ -630,12 +629,8 @@ namespace AutomatedPrinting
                 shellProcess.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
                 shellProcess.StartInfo.Verb = "print";
                 shellProcess.Start();
-                if (shellProcess.HasExited == false)
-                {
-                    shellProcess.WaitForExit(10000);
-                }
-
-                shellProcess.EnableRaisingEvents = true;
+                if (shellProcess.WaitForExit(10000) && shellProcess.ExitCode != 0)
+                    throw new InvalidOperationException("Print process exited with code " + shellProcess.ExitCode);
 
                 shellProcess.Close();
             }
@@ -649,13 +644,11 @@ namespace AutomatedPrinting
             pages = 0;
             using (PrintDocument printDoc = new PrintDocument())
             {
-                PrintImageObj = true;
-                if (!printDoc.PrinterSettings.IsValid)
-                {
-                    MessageBox.Show(@"Printer settings are invalid");
-                    return;
-                }
                 printDoc.PrinterSettings.PrinterName = isTif ? PrinterTif : PrinterMain;
+                if (!printDoc.PrinterSettings.IsValid)
+                    throw new InvalidPrinterException(printDoc.PrinterSettings);
+
+                PrintImageObj = true;
                 printDoc.PrintPage += TiffPrintPage;
                 printDoc.DefaultPageSettings.Landscape = w > h;
                 printDoc.EndPrint += PrintTiffFileEndded;
@@ -666,6 +659,7 @@ namespace AutomatedPrinting
 
         private void PrintTiffFileEndded(object sender, PrintEventArgs e)
         {
+            printCancelled = e.Cancel;
             PrintImageObj = false;
         }
 
@@ -740,6 +734,7 @@ namespace AutomatedPrinting
             catch (Exception ex)
             {
                 SimpleLog.Log(ex);
+                PrintPdfObj = false;
                 txtDetails.Text = @"Error : " + ex.Message;
                 return false;
             }
@@ -820,6 +815,7 @@ namespace AutomatedPrinting
         //}
         private void PrintSettings_EndPrint(object sender, System.Drawing.Printing.PrintEventArgs e)
         {
+            printCancelled = e.Cancel;
             SimpleLog.Info("Print Ended..");
             PrintPdfObj = false;
         }
